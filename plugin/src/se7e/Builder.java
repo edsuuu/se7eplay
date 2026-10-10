@@ -419,7 +419,7 @@ final class Builder {
         postSign(4, -4, 3, NORTH_EAST, "Para saber", "mais comandos", "Digite", "&c/comandos");
         postSign(5, 0, 3, EAST, "&lRegras:", "Respeite todos", "Sem hack/fake", "Hack = ban");
         postSign(-5, 0, 3, WEST, "Staff nao se", "responsabiliza", "por itens", "perdidos");
-        warp("spawn", 0, 3, 4, 180); // nasce em cima do templo, no meio das placas, olhando para a MINA
+        warp("spawn", 0, 4, 0, 180); // nasce em cima do beacon (no feixe de luz), no meio das placas, olhando para a MINA
         w.setSpawnLocation(Se7ePlay.plugin.warp("spawn"));
     }
 
