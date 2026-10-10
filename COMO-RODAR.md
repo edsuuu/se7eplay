@@ -1,0 +1,119 @@
+# Como rodar o Se7ePlay
+
+## O que precisa estar instalado
+
+| Para | Precisa |
+|---|---|
+| Servidor Minecraft | **Java 25+** (`java -version`) |
+| Banco de dados | **MySQL** na porta 3306 (usuário `root`, senha `root`, banco `se7eplay`) |
+| Site da loja VIP | **PHP 8.4**, **Composer**, **Node + pnpm** |
+
+Para criar o banco (uma vez só), use o MySQL do Docker:
+
+```bash
+docker exec mysql_container mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS se7eplay CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+---
+
+## Mac / Linux
+
+### 1. Ligar o servidor
+
+```bash
+cd server
+./restart.sh
+```
+
+Ele liga em segundo plano. O log fica em `server/server.log`.
+
+### 2. Mandar comandos de console
+
+```bash
+echo "list" > server/console.in
+```
+
+> O **primeiro** comando depois de ligar às vezes falha (é um bug do Paper). Mande um `list` antes.
+
+Primeira vez (mapa novo):
+
+```bash
+echo "se7e build" > server/console.in
+echo "op SEU_NICK" > server/console.in
+```
+
+### 3. Desligar
+
+```bash
+echo "stop" > server/console.in
+```
+
+### 4. Recompilar o plugin depois de mexer no código
+
+```bash
+plugin/build.sh
+cd server && ./restart.sh
+```
+
+### 5. Site da loja VIP
+
+```bash
+cd site
+composer setup          # só na primeira vez
+php artisan migrate     # só na primeira vez
+php artisan serve --port=8000
+```
+
+A loja abre em http://localhost:8000.
+
+---
+
+## Windows
+
+1. Dê dois cliques em **`setup-windows.bat`**. Ele baixa o Paper e os plugins, pergunta sobre o EULA e compila o plugin.
+2. Ligue o servidor com **`server\start.bat`**.
+3. Na primeira vez, quando aparecer `Done`, digite na janela do servidor:
+   ```
+   list
+   se7e build
+   op SEU_NICK
+   ```
+4. Site: abra o terminal em `site\` e rode `composer setup`, `php artisan migrate` e depois `start.bat`.
+
+---
+
+## Entrar no jogo
+
+1. Abra o Minecraft (qualquer versão do **1.8 até a mais nova**, pirata ou original).
+2. Multiplayer → Adicionar servidor → endereço **`localhost`** (ou o IP do PC na rede).
+3. Na primeira vez: `/registrar senha senha`. Nas próximas: `/logar senha`.
+
+## Comandos de staff mais usados
+
+| Comando | O que faz |
+|---|---|
+| `/se7e build` | (Re)constrói o mapa inteiro |
+| `/se7e reload` | Recarrega o `config.yml` |
+| `/se7e resetmines` | Reseta todas as minas agora |
+| `/se7e limpar` | Limpa itens do chão e monstros agora (também roda sozinho a cada 10 min) |
+| `/rank <nick> <dono\|admin\|mod\|diamante\|ouro\|prata\|bronze\|membro>` | Muda o cargo |
+| `/darvip <nick> <bronze\|prata\|ouro\|diamante> [dias]` | Dá VIP (padrão 30 dias; não existe VIP permanente) |
+| `/eco give <nick> <valor>` | Dá dinheiro |
+| `/arma <raio\|flechas\|platina\|terremoto> [nick]` | Dá arma especial |
+| `/resetsenha <nick>` | Apaga a senha (o jogador registra de novo) |
+| `/ban`, `/tempban <nick> 7d`, `/banip`, `/kick`, `/mute` | Punições |
+
+## Onde mexer
+
+- **Configuração do servidor**: `server/plugins/Se7ePlay/config.yml` (cargos, rankup, minas, armas, pacotes VIP, MySQL).
+- **Dados** (senhas, money, warps, plots): `server/plugins/Se7ePlay/data.yml`.
+- **Site**: `site/.env` (`STORE_FAKE_PAYMENT=true` deixa o pagamento simulado).
+
+## Dono: dinheiro e itens para você mesmo
+
+```
+/eco give SEU_NICK 100000        dinheiro
+/arma terremoto                  arma especial na sua mão
+/give SEU_NICK diamond 64        qualquer item (comando do OP)
+/gamemode creative               modo criativo
+```

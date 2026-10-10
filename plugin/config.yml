@@ -6,6 +6,7 @@ starting-balance: 500
 kill-reward: 50
 combat-tag-seconds: 10     # quem deslogar até X s depois de levar/dar hit morre
 kit-cooldown-minutes: 5
+clear-ground-minutes: 10   # limpa itens do chão/monstros a cada X min (avisa 1 min antes); 0 = desliga
 
 # Cargos: a ordem aqui é a ordem no TAB. staff = passa pela proteção (constrói, quebra, abre menus);
 # admin = usa comandos de admin (/eco, /arma, /se7e...). /rank <nick> <cargo> para mudar.
@@ -13,13 +14,17 @@ ranks:
   dono: {prefix: '&4&l[Dono] &4', staff: true, admin: true, permissions: [se7e.staff, 'worldedit.*']}
   admin: {prefix: '&c&l[Admin] &c', staff: true, admin: true, permissions: [se7e.staff, 'worldedit.*']}
   mod: {prefix: '&b&l[Mod] &b', staff: true, admin: false, permissions: [se7e.staff, 'worldedit.*']}
-  vip: {prefix: '&6&l[VIP] &6', staff: false, admin: false,
-        # WorldEdit (machado de madeira) do VIP só altera blocos dentro da plot dele
-        permissions: [worldedit.wand, 'worldedit.selection.*', 'worldedit.region.*', 'worldedit.clipboard.*', 'worldedit.history.*', 'worldedit.generation.*']}
+  # VIPs (sempre com prazo): vip-level manda nas vantagens. WorldEdit do VIP só altera blocos dentro da plot dele.
+  diamante: {prefix: '&b&l[Diamante] &b', vip-level: 4, staff: false, admin: false,
+             permissions: [worldedit.wand, 'worldedit.selection.*', 'worldedit.region.*', 'worldedit.clipboard.*', 'worldedit.history.*', 'worldedit.generation.*']}
+  ouro: {prefix: '&6&l[Ouro] &6', vip-level: 3, staff: false, admin: false,
+         permissions: [worldedit.wand, 'worldedit.selection.*', 'worldedit.region.*', 'worldedit.history.*']}
+  prata: {prefix: '&f&l[Prata] &f', vip-level: 2, staff: false, admin: false}
+  bronze: {prefix: '&c&l[Bronze] &c', vip-level: 1, staff: false, admin: false}
   membro: {prefix: '&7[Membro]&7', staff: false, admin: false}
 
-plots-per-player: {membro: 1, vip: 3}
-homes-per-player: {membro: 3, vip: 10}
+plots-per-player: {membro: 1, bronze: 2, prata: 3, ouro: 4, diamante: 6}
+homes-per-player: {membro: 3, bronze: 5, prata: 8, ouro: 12, diamante: 20}
 
 # Rankup das minas: /rankup compra o próximo
 rankup:
@@ -33,13 +38,13 @@ rankup:
 
 mines:
   reset-minutes: 10
-  # rank = rank mínimo para entrar; vip = só VIP; pvp = PvP ligado dentro; blocks = peso de cada bloco no reset
+  # rank = rank mínimo para entrar; vip-level = VIP mínimo (1 Bronze, 2 Prata, 3 Ouro, 4 Diamante); pvp = PvP ligado dentro; blocks = peso de cada bloco no reset
   types:
     principal: {rank: pedra, pvp: false, blocks: {STONE: 30, COAL_ORE: 20, IRON_ORE: 20, REDSTONE_ORE: 15, QUARTZ_BLOCK: 10, GOLD_ORE: 5}}
     madeira: {rank: pedra, pvp: false, blocks: {OAK_LOG: 34, SPRUCE_LOG: 33, BIRCH_LOG: 33}}
     lapis: {rank: lapis, pvp: false, blocks: {LAPIS_ORE: 1}}
-    pvp: {rank: pedra, pvp: true, blocks: {STONE: 25, COAL_ORE: 15, IRON_ORE: 15, GOLD_ORE: 10, REDSTONE_ORE: 10, LAPIS_ORE: 10, DIAMOND_ORE: 8, EMERALD_ORE: 7}}
-    vip: {vip: true, pvp: false, blocks: {DIAMOND_ORE: 20, EMERALD_ORE: 20, GOLD_ORE: 20, LAPIS_ORE: 15, REDSTONE_ORE: 10, IRON_ORE: 15}}
+    pvp: {rank: pedra, pvp: true, blocks: {STONE: 60, COAL_ORE: 10, IRON_ORE: 8, REDSTONE_ORE: 8, LAPIS_ORE: 6, GOLD_ORE: 4, DIAMOND_ORE: 3, EMERALD_ORE: 1}}
+    vip: {vip-level: 2, pvp: false, blocks: {DIAMOND_ORE: 20, EMERALD_ORE: 20, GOLD_ORE: 20, LAPIS_ORE: 15, REDSTONE_ORE: 10, IRON_ORE: 15}}
 
 # Banco de dados MySQL: log de tudo + pedidos da loja do site (mesmo banco do site Laravel)
 mysql:
@@ -54,24 +59,30 @@ mysql:
 # Quando o site grava o pedido como pago, o servidor entrega o cargo sozinho (days: 0 = permanente).
 store:
   packages:
-    vip-mensal:
-      name: 'VIP Mensal'
+    vip-bronze:
+      name: 'VIP Bronze'
       price: 10.00
-      rank: vip
+      rank: bronze
       days: 30
-      perks: ['Tag [VIP] no chat e no TAB', 'Mina VIP: esmeralda, diamante, ouro', '/fly e WorldEdit na sua plot', '3 plots e 10 casas']
-    vip-trimestral:
-      name: 'VIP Trimestral'
+      perks: ['Tag [Bronze] no chat e no TAB', '/fly dentro da sua plot', '2 plots e 5 casas']
+    vip-prata:
+      name: 'VIP Prata'
       price: 20.00
-      rank: vip
-      days: 90
-      perks: ['Tudo do VIP Mensal', '90 dias de VIP', 'Sai mais barato por mês']
-    vip-permanente:
-      name: 'VIP Permanente'
-      price: 40.00
-      rank: vip
-      days: 0
-      perks: ['Tudo do VIP', 'Nunca expira', 'Ajuda o servidor a continuar online']
+      rank: prata
+      days: 30
+      perks: ['Tudo do Bronze', 'Mina VIP: esmeralda, diamante, ouro', '3 plots e 8 casas']
+    vip-ouro:
+      name: 'VIP Ouro'
+      price: 35.00
+      rank: ouro
+      days: 30
+      perks: ['Tudo do Prata', 'WorldEdit (machado de madeira) na sua plot', '4 plots e 12 casas']
+    vip-diamante:
+      name: 'VIP Diamante'
+      price: 50.00
+      rank: diamante
+      days: 30
+      perks: ['Tudo do Ouro', 'WorldEdit completo na plot (copiar/colar)', '6 plots e 20 casas']
 
 welcome:
   - '&dSeja Bem-Vindo {nick} ao Se7ePlay!'
@@ -95,8 +106,11 @@ commands-help:
 
 vip-info:
   - '&6===== &eVIP Se7ePlay &6====='
-  - '&7Tag &6[VIP]&7, Mina VIP (esmeralda, diamante, ouro), /fly na plot,'
-  - '&7WorldEdit (machado de madeira) na plot, 3 plots e 10 casas.'
+  - '&c[Bronze] &7/fly na plot, 2 plots'
+  - '&f[Prata] &7+ Mina VIP (esmeralda, diamante, ouro), 3 plots'
+  - '&6[Ouro] &7+ WorldEdit na plot, 4 plots'
+  - '&b[Diamante] &7+ WorldEdit completo, 6 plots, 20 casas'
+  - '&7Todos valem 30 dias. Compre no site da loja.'
   - '&eFale com a staff para comprar.'
 
 # id da arma (usado no /arma e na linha 4 da placa da loja, ex: Terremoto)
@@ -108,7 +122,7 @@ weapons:
     enchantments: {sharpness: 5, unbreaking: 3}
     unbreakable: true
     chance-per-hit: 20       # % por hit
-    cooldown-seconds: 3      # tempo mínimo entre raios
+    cooldown-seconds: 0      # sem cooldown: só a chance por hit
     lightning-damage: 5
     fire-ticks: 60
   flechas:
@@ -117,8 +131,8 @@ weapons:
     lore: ['&7Segure o &fbotão direito', '&7para disparar uma rajada de flechas!']
     enchantments: {sharpness: 3, unbreaking: 3}
     unbreakable: true
-    arrows-per-burst: 10
-    cooldown-seconds: 10
+    arrows-per-burst: 32     # segurando o botão direito sai em sequência; acabou, recarrega
+    cooldown-seconds: 20
     speed: 3.0
     damage: 2.5
   platina:
@@ -127,12 +141,19 @@ weapons:
     lore: ['&7A espada mais forte do servidor.']
     enchantments: {sharpness: 10, fire_aspect: 2, unbreaking: 10}
     unbreakable: true
+  antimagia:
+    material: NETHERITE_SWORD
+    name: '&5&lEspada Anti-Magia'
+    lore: ['&7O hit tira todas as poções do inimigo.', '&7Segurando ela, raio e terremoto', '&7não pegam em você.']
+    enchantments: {sharpness: 5, unbreaking: 3}
+    unbreakable: true
   terremoto:
     material: GOLDEN_SWORD
     name: '&6&lEspada Terremoto'
-    lore: ['&7Botão direito: &6TERREMOTO!', '&7Quem estiver a 3 blocos voa +100 blocos.']
+    lore: ['&7Botão direito: &6TERREMOTO!', '&7Uma onda corre 20 blocos pelo chão', '&7e joga longe quem estiver no caminho.']
     enchantments: {sharpness: 5, unbreaking: 3}
     unbreakable: true
-    range-blocks: 3
-    boosts: 2                # cada impulso ~60 blocos de altura
-    cooldown-seconds: 30
+    width-blocks: 5          # largura da onda (5x5)
+    distance-blocks: 20      # quanto a onda anda pelo chão
+    boosts: 3                # impulsos para o lado (cada um empurra mais longe)
+    cooldown-seconds: 0      # sem cooldown
