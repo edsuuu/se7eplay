@@ -6,3 +6,10 @@
 /plugin/out/
 .DS_Store
 !/server/server-icon.png
+# config do FastLogin (original entra sem /login) vai junto para o setup ficar automático
+!/server/plugins/
+/server/plugins/*
+!/server/plugins/FastLogin/
+/server/plugins/FastLogin/*
+!/server/plugins/FastLogin/config.yml
+!/server/plugins/FastLogin/messages.yml

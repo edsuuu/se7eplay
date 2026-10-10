@@ -70,15 +70,16 @@ A loja abre em http://localhost:8000.
 
 ## Windows
 
-1. Dê dois cliques em **`setup-windows.bat`**. Ele baixa o Paper e os plugins, pergunta sobre o EULA e compila o plugin.
-2. Ligue o servidor com **`server\start.bat`**.
-3. Na primeira vez, quando aparecer `Done`, digite na janela do servidor:
+1. Instale o **Java 25+**, o **Git** e, para o site, **PHP 8.4, Composer, Node e pnpm**. Para baixar os vídeos de referência, instale também o yt-dlp e o ffmpeg (`winget install yt-dlp.yt-dlp Gyan.FFmpeg`; veja `VIDEOS.md`).
+2. Dê dois cliques em **`setup-windows.bat`**. Ele baixa o Paper e os plugins (ViaVersion, ViaBackwards, ViaRewind, WorldEdit, **FastLogin e ProtocolLib**), pergunta sobre o EULA e compila o plugin. A config do FastLogin já vem no git, em `server/plugins/FastLogin/`.
+3. Ligue o servidor com **`server\start.bat`**. No log devem aparecer `Enabling ProtocolLib` e `Enabling FastLogin` sem erro.
+4. Na primeira vez, quando aparecer `Done`, digite na janela do servidor:
    ```
    list
    se7e build
    op SEU_NICK
    ```
-4. Site: abra o terminal em `site\` e rode `composer setup`, `php artisan migrate` e depois `start.bat`.
+5. Site: abra o terminal em `site\` e rode `composer setup`, `php artisan migrate` e depois `start.bat`.
 
 ---
 
@@ -86,7 +87,8 @@ A loja abre em http://localhost:8000.
 
 1. Abra o Minecraft (qualquer versão do **1.8 até a mais nova**, pirata ou original).
 2. Multiplayer → Adicionar servidor → endereço **`localhost`** (ou o IP do PC na rede).
-3. Na primeira vez: `/register senha senha`. Nas próximas: `/login senha`.
+3. **Minecraft original**: entra direto, sem senha (o FastLogin confirma a conta na Mojang). Se o nick original já tinha senha no servidor, marque uma vez pelo console: `premium <nick>`.
+4. **Pirata**: na primeira vez `/register senha senha`; nas próximas, `/login senha`. Tem **15 segundos** para logar, senão é kickado. Pirata não consegue usar nick de conta original.
 
 ## Comandos de staff mais usados
 

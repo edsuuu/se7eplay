@@ -124,9 +124,9 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
    - O `setup-windows.bat` já baixa os dois.
    - Hook novo `plugin/src/se7e/FastLoginHook.java` (AuthPlugin: `forceLogin` e `forceRegister`), mais `Se7ePlay.autoLogin()`. `plugin.yml` tem `softdepend: [WorldEdit, FastLogin]`, e `build.sh`/`build.bat` põem o FastLogin no classpath.
    - `/register` recusa nick que é conta original (cache do `Skins`).
-   - **A config do FastLogin fica em `server/plugins/FastLogin/`, que é ignorada pelo git, então REFAÇA no Windows:**
-     - `config.yml`: `autoRegister: true`; manter `secondAttemptCracked: false` e `premiumUuid: false`.
-     - `messages.yml`: `auto-login: ''`, `auto-register: ''` (senão mostra a senha aleatória no chat) e mensagens em pt-BR. A principal é `invalid-session: '&cEsse nick é de uma conta original. Entre pelo Minecraft original ou use outro nick.'`.
+   - **A config do FastLogin já vai no git** (`server/plugins/FastLogin/config.yml` e `messages.yml`, com exceção no `.gitignore`):
+     - `config.yml`: `autoRegister: true`, `secondAttemptCracked: false`, `premiumUuid: false`;
+     - `messages.yml`: em pt-BR, com `auto-login` e `auto-register` vazios para não mostrar a senha aleatória no chat.
      - Conta original que **já tinha senha** precisa ser marcada uma vez pelo console: `premium <nick>`. Já fiz isso para o `wN1212` (dono, conta original).
    - Testes, todos PASS:
      - original logou sozinho ("Minecraft original confirmado, logado automaticamente!");
