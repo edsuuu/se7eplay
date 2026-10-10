@@ -164,7 +164,16 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
 
      Confira o site em 375px, 768px e no desktop: sem rolagem horizontal, logo do Se7ePlay, sem os links "Entrar/Registre-se", carrinho fácil de achar no celular e botões com 44px ou mais.
    - Antes das mudanças, o topo no celular ficava apertado e ainda tinha o logo do Laravel e os links "Entrar/Registre-se" do template.
-2. **Mina PvP igual ao vídeo**. O dono disse de novo: "a mina pvp ainda não está igual ao vídeo, por favor ajuste".
+2. **PRIORIDADE: Mina PvP e Mina de Lápis com os 2 vídeos novos** que o dono mandou (veja `VIDEOS.md`):
+   - **Mina PvP**: igual ao final do `YSLRCVR6IYo` (6:28–7:44). Ali ela é de **quartzo branco com manchas de glowstone** (não de stone brick como no OSG):
+     - corredor de chegada com teto de vidro e baús do fim;
+     - passarela branca descendo colada no muro, com corrimão de painel de vidro;
+     - campo de minério gigante e denso;
+     - muros até o limite de altura;
+     - portal de 2 colunas de água no campo para voltar (pedido da mensagem 71).
+   - **Mina de Lápis**: igual ao `zWIn_uN32ok` (1:10–3:40), com paredes e blocos de minério de lápis, corredor comprido, faixa de lâmpada/glowstone no chão e loja AdminShop na entrada (0:10–0:50).
+   - Baixe com `yt-dlp`, tire os quadros com `ffmpeg` nesses trechos, construa, rode `se7e build` e tire prints nos mesmos ângulos para comparar antes de dar como pronto.
+3. **Mina PvP pelo vídeo antigo (OSG), análise anterior**. O dono disse de novo: "a mina pvp ainda não está igual ao vídeo, por favor ajuste".
    - O que comparei nos quadros (OSG 7:02–7:30):
      - **sala de chegada**: muros de stone brick e cobblestone com manchas de glowstone, teto de vidro em grade (painel), placas na parede;
      - **corredor**: 3 de largura, muros de stone brick e cobble com manchas de glowstone, piso stone brick com glowstone, teto de vidro, **baús do fim empilhados na parede da ESQUERDA de quem anda** (o nosso está na direita: hoje fica em `cx-2`, tem que ir para `cx+2`);
@@ -176,8 +185,8 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
    - **Pedido novo (mensagem 71 de `MENSAGENS.md`):**
      - os muros da Mina PvP sobem **até o limite de altura do mundo**;
      - **não deve ter escada para voltar**: quem pulou no campo volta por um **portal de 2 colunas de água** dentro da mina (que leva de volta para a chegada/saguão).
-3. **Retestar os 25 portais.** O script de bot (lê `portals` e `warps` do `data.yml`, dá tp em cada caixa, pula e confere a warp de destino) morreu por timeout antes de imprimir o resultado. Rode de novo com mais tempo.
-4. Depois de mudar o `Builder`: `se7e build` no console (reconstrói o mapa inteiro; avise quem estiver online) e prints nos mesmos ângulos do vídeo para o dono comparar.
+4. **Retestar os 25 portais.** O script de bot (lê `portals` e `warps` do `data.yml`, dá tp em cada caixa, pula e confere a warp de destino) morreu por timeout antes de imprimir o resultado. Rode de novo com mais tempo.
+5. Depois de mudar o `Builder`: `se7e build` no console (reconstrói o mapa inteiro; avise quem estiver online) e prints nos mesmos ângulos do vídeo para o dono comparar.
 
 ### Ainda falta (antigo)
 
