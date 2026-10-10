@@ -2,7 +2,7 @@ name: Se7ePlay
 version: '2.0'
 main: se7e.Se7ePlay
 api-version: '26.1'
-softdepend: [WorldEdit]
+softdepend: [WorldEdit, FastLogin]
 description: FullPvP estilo Se7ePlay - login, PvP antigo, money, loja, minas, plots, portais e armas especiais
 # comandos sem "permission" são os únicos que jogador comum vê e usa (nada de comando vanilla)
 commands:

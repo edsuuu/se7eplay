@@ -13,6 +13,9 @@ curl -L --fail -o plugins\ViaVersion-5.12.1.jar https://cdn.modrinth.com/data/P1
 curl -L --fail -o plugins\ViaBackwards-5.12.1.jar https://cdn.modrinth.com/data/NpvuJQoq/versions/dWw67APC/ViaBackwards-5.12.1.jar || goto erro
 curl -L --fail -o plugins\ViaRewind-4.2.0.jar https://cdn.modrinth.com/data/TbHIxhx5/versions/EPLCoxMK/ViaRewind-4.2.0.jar || goto erro
 curl -L --fail -o plugins\worldedit-bukkit-7.4.5.jar https://cdn.modrinth.com/data/1u6JkXh5/versions/F5ea2ov3/worldedit-bukkit-7.4.5.jar || goto erro
+rem login automatico para quem tem Minecraft original (FastLogin precisa do ProtocolLib)
+curl -L --fail -o plugins\FastLoginBukkit.jar https://ci.codemc.io/job/Games647/job/FastLogin/1329/artifact/bukkit/target/FastLoginBukkit.jar || goto erro
+curl -L --fail -o plugins\ProtocolLib.jar https://github.com/dmulloy2/ProtocolLib/releases/download/dev-build/ProtocolLib.jar || goto erro
 
 echo Preparando as bibliotecas do Paper...
 java -Dpaperclip.patchonly=true -jar paper.jar || goto erro

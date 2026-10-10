@@ -49,6 +49,12 @@ public final class Hub implements Listener {
         Bukkit.createWorld(new WorldCreator(Plots.WORLD).generator(new Plots()));
     }
 
+    /** Nos vídeos de 2014 as minas aparecem sempre de noite; o relógio do mundo é um só, então a noite é por jogador. */
+    static void sky(Player p) {
+        if (p.getWorld().getName().equals(MINES_WORLD)) p.setPlayerTime(18000, false);
+        else p.resetPlayerTime();
+    }
+
     static void start() {
         for (World w : List.of(world(), minesWorld(), Bukkit.getWorld(Plots.WORLD))) {
             // sempre de dia, sem mob, sem chuva, sem fogo espalhando
@@ -213,6 +219,12 @@ public final class Hub implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent e) {
+        // Mundo Livre: só Dono, Admin e Mod
+        if (e.getTo().getWorld().getName().equals(FREE_WORLD) && !Board.isStaff(e.getPlayer())) {
+            e.getPlayer().sendMessage("§cO Mundo Livre é só da staff.");
+            e.setCancelled(true);
+            return;
+        }
         Area a = areaAt(e.getTo());
         if (a == null || areaAt(e.getFrom()) == a) return;
         if (a.id.startsWith("mina-") && !canEnterMine(e.getPlayer(), a.id.substring(5))) e.setCancelled(true);

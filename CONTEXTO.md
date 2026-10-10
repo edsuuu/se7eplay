@@ -102,43 +102,99 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
   - ClearLag não apaga as vitrines;
   - compra no site entrega o VIP em cerca de 2 s.
 
-## 6. Status das pendências
+## 6. Onde parei (sessão de 10/10/2026 no Mac): continuar no Windows
 
-### Feito na segunda rodada (testado com bots)
+Último commit enviado: `28605c6` (loja VIP VII, clans, skins, ícone, lugares a 1000 blocos, comandos em inglês).
+**Tudo abaixo está no working tree e ainda NÃO foi testado no Windows.** Confira com `git status` e `git diff`.
 
-- **Portal Mundo Livre removido**, junto com a warp. O mundo `mundo_livre` continua existindo, mas sem acesso.
-- **Portal MINA do spawn todo branco**: moldura e borda de quartzo.
-- **Saguão das minas igual ao OSG 6:33**:
-  - quartzo com lâmpada;
-  - quem chega olha reto para o **portal largo de lajes duplas da Mina PvP**, e andando reto entra nele;
-  - as outras minas ficam nas paredes laterais, com baús do fim.
-- **Mina PvP**: campo de 101×101, quase todo pedra, com escada de tijolo descendo colada no muro (OSG 7:01–7:25).
-- **Tudo a 1000 blocos um do outro**:
-  - hub: loja (0,1000), Loja VIP (1000,1000), portais (0,−1000), encantamentos (1000,−1000), arena (−1000,0);
-  - mundo `minas`: Principal (−1000,0), Lápis (1000,0), Madeira (0,−1000), PvP (0,1000), VIP (1000,1000).
-- **Teto fechado em todo lugar**: barreira invisível no spawn, na arena e nas minas; as salas têm teto de vidro.
-- **Loja VIP**:
-  - sala amarela e dourada (OSG 1:30), em que só VIP entra (área `loja-vip`);
-  - itens **encantados até VII**: picaretas de diamante e netherite (Eficiência/Fortuna/Inquebrável 7), machado, espadas (Afiação 7), arco (Força 7) e armaduras de diamante e netherite (Proteção 7);
-  - os ids ficam em `weapons:` no config e na linha 4 da placa (ex: "Pic Diamante 7").
-- **Armas especiais na frente** de quem entra na loja.
-- **Clans** (`/clan create|invite|accept|leave|kick|disband|list|info|chat`):
-  - tag no chat, sem dano entre membros, `/clan list` com KDR;
-  - criar custa 10000.
-- **Skin de jogador original**: no pré-login o servidor busca a skin na Mojang pelo nick, e o rosto aparece no TAB.
-- **Barra de cooldown**: a velocidade de ataque é reaplicada ao entrar, renascer e trocar de mundo.
-  - O indicador de ataque é uma opção do cliente (Opções → Vídeo → Indicador de ataque). O servidor só consegue deixar o ataque instantâneo.
-- **Comandos e mensagens em inglês** onde era assim no original: `/register`, `/login` e `/pay`. Os nomes em português continuam funcionando.
-- **Ícone do servidor** (`server/server-icon.png`), gerado por `tools/make_icon.py`.
+### Feito e testado no jogo real (cliente original do dono + bots)
 
-### Ainda falta
+1. **Mundo Livre só para staff** (Dono/Admin/Mod/OP).
+   - Em `Hub.onTeleport`, quem não é staff tem o teleporte cancelado ("O Mundo Livre é só da staff.").
+   - Em `welcome()`, quem não é staff e loga parado no `mundo_livre` vai para o spawn.
+   - `/sethome` agora só funciona na plot (e no Mundo Livre, para a staff).
+   - Teste: bot comum → tp cancelado, PASS.
+2. **Login em até 15 s, senão kick.** Config `login-timeout-seconds: 15` em `plugin/config.yml`. Testado no jogo: kickou com "Você demorou demais para logar (15s)".
+3. **Senha não vaza mais no log.** O Paper gravava "issued server command: /login SENHA" em `latest.log`. Agora um filtro do log4j (`hidePasswordsFromLog` no `Se7ePlay`) esconde `/login /logar /l /register /registrar /reg`. Testado: zero linhas com /login no log.
+   - **Os logs antigos (`server/logs/*.log.gz` e `server.log`) ainda têm senhas.** Apague-os se for compartilhar a pasta.
+4. **Original entra sem `/login`** (FastLogin + ProtocolLib, baixados com autorização do dono).
+   - Jars em `server/plugins`:
+     - `FastLoginBukkit.jar`: CodeMC build #1329, 2.890.335 bytes;
+     - `ProtocolLib.jar`: dev-build do GitHub, 10.567.022 bytes.
+   - O `setup-windows.bat` já baixa os dois.
+   - Hook novo `plugin/src/se7e/FastLoginHook.java` (AuthPlugin: `forceLogin` e `forceRegister`), mais `Se7ePlay.autoLogin()`. `plugin.yml` tem `softdepend: [WorldEdit, FastLogin]`, e `build.sh`/`build.bat` põem o FastLogin no classpath.
+   - `/register` recusa nick que é conta original (cache do `Skins`).
+   - **A config do FastLogin fica em `server/plugins/FastLogin/`, que é ignorada pelo git, então REFAÇA no Windows:**
+     - `config.yml`: `autoRegister: true`; manter `secondAttemptCracked: false` e `premiumUuid: false`.
+     - `messages.yml`: `auto-login: ''`, `auto-register: ''` (senão mostra a senha aleatória no chat) e mensagens em pt-BR. A principal é `invalid-session: '&cEsse nick é de uma conta original. Entre pelo Minecraft original ou use outro nick.'`.
+     - Conta original que **já tinha senha** precisa ser marcada uma vez pelo console: `premium <nick>`. Já fiz isso para o `wN1212` (dono, conta original).
+   - Testes, todos PASS:
+     - original logou sozinho ("Minecraft original confirmado, logado automaticamente!");
+     - pirata com o nick `Notch` foi kickado com a mensagem acima;
+     - pirata com nick novo conseguiu `/register`.
+   - Atenção: o FastLogin quebra no Paper 26.3 (issue #1368). **Não atualize o Paper sem testar.**
+5. **Portal da Mina PvP é um arco meio circular de lajes** (o dono reclamou; vídeo OSG 7:00).
+   - `Builder.pvpArch()`: meia-elipse de 17 de largura e cerca de 5 de altura, na parede norte do saguão (z=-12). Tem lajes de pedra lisa (TOP/DOUBLE, waterlogged na curva), uma aba saindo 1 bloco, a soleira e a água com a parede de lâmpadas atrás.
+   - Quem chega no saguão e corre reto entra nele. Testado: foi para a Mina PvP.
+   - O **teto do saguão** virou quartzo com lâmpadas, como no vídeo (antes era vidro).
+6. **Noite nas minas** (nos vídeos de 2014 as minas aparecem sempre de noite).
+   - No 26.x o relógio é um só para todos os mundos, então a noite é por jogador: `Hub.sky(p)` faz `setPlayerTime(18000)` no mundo `minas` e `resetPlayerTime()` fora dele. Ele roda no join e na troca de mundo.
+   - Falta ver no jogo depois de reiniciar (eu tinha usado `time set` no console e depois voltei para 6000).
+7. **`server/restart.sh`**: zera o `server.log` antes de subir. Antes, o "Done (" do log antigo fazia o script achar que o servidor já estava no ar.
+8. **Prints** em `prints/tour/`:
+   - `server_list_icon.jpg`: ícone e MOTD na lista de servidores;
+   - `lobby_arch_ours.jpg`: arco novo;
+   - `pvp_ours_1..8.jpg`: caminho da Mina PvP, ainda com o desenho antigo e de dia/noite;
+   - `login_automatico_original.jpg`.
+   - Quadros do vídeo: extraia com ffmpeg do OSG-iAvWhkU de 6:30 a 8:35. A sala de chegada fica em 7:04, o corredor de 7:05 a 7:12 e o alto do muro de 7:13 a 7:30.
 
-1. **Prints de tudo** para o dono comparar com os vídeos: Mina PvP, saguão das minas, Loja VIP e títulos do spawn.
-   O dono reclamou do cursor lento quando o agente controla a tela, então pergunte antes de pegar o controle.
-2. **Espada Anti-Magia**: confirmar com o dono o efeito.
-3. **Pagamento real** no site: hoje `STORE_FAKE_PAYMENT=true`.
-4. **Testar os `.bat` no Windows.**
-5. Avisar antes de rodar `se7e build` com gente online.
+### Começado e NÃO terminado
+
+1. **Site responsivo** (pedido: "ajusta o site também junto com o responsivo"). Um workflow de agentes mexeu em `site/` mas foi interrompido no meio, então **nada foi verificado**.
+   - O que o diff mostra:
+     - carrinho trocado por "um VIP por pedido" (`selectPackage`, `#[Locked] packageId`);
+     - nick validado e com trim;
+     - removidas as telas de aparência e o logo, favicon e `ExampleTest` do template;
+     - adicionados `site/public/favicon.png`, `site/tests/Feature/StoreTest.php` e `site/.env.testing`.
+   - **Revise o `git diff -- site/`**. Depois:
+
+     ```bash
+     cd site && pnpm build && vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G && php artisan test
+     ```
+
+     Confira o site em 375px, 768px e no desktop: sem rolagem horizontal, logo do Se7ePlay, sem os links "Entrar/Registre-se", carrinho fácil de achar no celular e botões com 44px ou mais.
+   - Antes das mudanças, o topo no celular ficava apertado e ainda tinha o logo do Laravel e os links "Entrar/Registre-se" do template.
+2. **Mina PvP igual ao vídeo**. O dono disse de novo: "a mina pvp ainda não está igual ao vídeo, por favor ajuste".
+   - O que comparei nos quadros (OSG 7:02–7:30):
+     - **sala de chegada**: muros de stone brick e cobblestone com manchas de glowstone, teto de vidro em grade (painel), placas na parede;
+     - **corredor**: 3 de largura, muros de stone brick e cobble com manchas de glowstone, piso stone brick com glowstone, teto de vidro, **baús do fim empilhados na parede da ESQUERDA de quem anda** (o nosso está na direita: hoje fica em `cx-2`, tem que ir para `cx+2`);
+     - **escada**: escada de tijolo subindo, laterais de nether brick com cerca de nether brick e vidro em cima;
+     - **saída**: abertura no muro, que continua bem alto acima;
+     - **descida**: caminho de tijolo descendo colado no muro, com corrimão de painel de vidro do lado do campo. É mais comprido e mais alto que o nosso (hoje desce só 9 blocos, `B-top`), e o campo fica bem lá embaixo;
+     - **campo**: enorme, escuro e cheio de minério, com muros altíssimos.
+   - O workflow de 3 analistas, mais o implementador, foi interrompido antes de mudar o código. O `minePvp` continua o antigo.
+   - **Pedido novo (mensagem 71 de `MENSAGENS.md`):**
+     - os muros da Mina PvP sobem **até o limite de altura do mundo**;
+     - **não deve ter escada para voltar**: quem pulou no campo volta por um **portal de 2 colunas de água** dentro da mina (que leva de volta para a chegada/saguão).
+3. **Retestar os 25 portais.** O script de bot (lê `portals` e `warps` do `data.yml`, dá tp em cada caixa, pula e confere a warp de destino) morreu por timeout antes de imprimir o resultado. Rode de novo com mais tempo.
+4. Depois de mudar o `Builder`: `se7e build` no console (reconstrói o mapa inteiro; avise quem estiver online) e prints nos mesmos ângulos do vídeo para o dono comparar.
+
+### Ainda falta (antigo)
+
+- **Espada Anti-Magia**: confirmar o efeito com o dono. Hoje o hit tira as poções do inimigo e quem segura fica imune a raio e terremoto.
+- **Pagamento real** no site: hoje `STORE_FAKE_PAYMENT=true`.
+- **Testar os `.bat` no Windows**, agora com o FastLogin e o ProtocolLib.
+- **Senha de teste do `wN1212`**: hoje é a que o dono digitou no chat. O `server/senha-teste.txt` está desatualizado, mas o original agora entra sem senha.
+
+### Pedidos do dono nesta sessão (literal; todas as mensagens estão em `MENSAGENS.md`)
+
+- "Faça tudo tire print frame por frame e continua"
+- "Ajusta o site tbm junto com o responsivo, testa dentro do jogo antes de finalizar"
+- "nenhum jogador pode ir para o mundo aberto corrija isso" / "apenas os donos, mod, admin"
+- "e a pessoa precisa conseguir digitar a senha em até 15 segundos se não é kikada"
+- "quem tiver mine original não precisa de login, pois vai está logado na microsoft"
+- "o portal da mina pvp não está igual, o portal é meio circular"
+- "a mina pvp ainda nao está igual ao video, por favor ajuste"
 
 ## 7. Windows
 

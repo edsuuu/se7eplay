@@ -50,6 +50,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         plugin = this;
+        hidePasswordsFromLog();
         saveDefaultConfig();
         getConfig().options().copyDefaults(true); // config antigo ganha as chaves novas sem perder o que foi editado
         saveConfig();
@@ -66,6 +67,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new Weapons(), this);
         getServer().getPluginManager().registerEvents(new Clans(), this);
         Hub.start();
+        if (getServer().getPluginManager().isPluginEnabled("FastLogin")) FastLoginHook.register(); // original entra sem /login
         Board.start();
         Database.start();
         if (Bukkit.getPluginManager().isPluginEnabled("WorldEdit")) WorldEditHook.register();
@@ -116,22 +118,25 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
 
     void onJoin(Player p) {
         oldPvp(p);
+        Hub.sky(p);
         Board.apply(p);
         Board.refreshAll();
         if (Bukkit.getOnlineMode()) { loggedIn.add(p.getUniqueId()); welcome(p); return; }
         loggedIn.remove(p.getUniqueId());
-        p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * 60, 1, false, false));
-        p.sendMessage(data.contains(passwordKey(p)) ? msg("login") : msg("register"));
+        int timeout = getConfig().getInt("login-timeout-seconds", 15);
+        p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * timeout, 1, false, false));
+        p.sendMessage((data.contains(passwordKey(p)) ? msg("login") : msg("register")) + " §7(" + timeout + "s)");
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            if (p.isOnline() && !isLoggedIn(p)) p.kickPlayer("§cVocê demorou demais para logar.");
-        }, 20 * 60);
+            if (p.isOnline() && !isLoggedIn(p)) p.kickPlayer("§cVocê demorou demais para logar (" + timeout + "s).");
+        }, 20L * timeout);
     }
 
     void welcome(Player p) {
         p.removePotionEffect(PotionEffectType.BLINDNESS);
         Location spawn = warp("spawn");
-        // primeira vez, ou parado fora do mapa (ex.: mapa reconstruído): vai pro spawn
-        boolean lost = Hub.isProtected(p.getWorld()) && !Hub.areas.isEmpty() && Hub.areaAt(p.getLocation()) == null && !Board.isStaff(p);
+        // primeira vez, parado fora do mapa (ex.: mapa reconstruído) ou no Mundo Livre sem ser staff: vai pro spawn
+        boolean lost = !Board.isStaff(p) && (p.getWorld().getName().equals(Hub.FREE_WORLD)
+                || Hub.isProtected(p.getWorld()) && !Hub.areas.isEmpty() && Hub.areaAt(p.getLocation()) == null);
         if (spawn != null && (!p.hasPlayedBefore() || lost)) p.teleport(spawn);
         for (String line : getConfig().getStringList("welcome")) p.sendMessage(color(line.replace("{nick}", p.getName())));
         Bukkit.broadcastMessage(msg("joined").replace("{nick}", p.getName()));
@@ -152,6 +157,17 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         Board.quit(p);
     }
 
+    static final Pattern PASSWORD_COMMAND = Pattern.compile("issued server command: /(se7eplay:)?(login|logar|l|register|registrar|reg)(\\s|$)", Pattern.CASE_INSENSITIVE);
+
+    /** O Paper escreve todo comando no console/latest.log: sem isso a senha do /login fica gravada em texto puro. */
+    static void hidePasswordsFromLog() {
+        ((org.apache.logging.log4j.core.Logger) org.apache.logging.log4j.LogManager.getRootLogger()).addFilter(new org.apache.logging.log4j.core.filter.AbstractFilter() {
+            @Override public Result filter(org.apache.logging.log4j.core.LogEvent e) {
+                return PASSWORD_COMMAND.matcher(e.getMessage().getFormattedMessage()).find() ? Result.DENY : Result.NEUTRAL;
+            }
+        });
+    }
+
     static String passwordKey(Player p) { return "passwords." + p.getName().toLowerCase(); }
 
     static String hash(String password, byte[] salt) {
@@ -167,9 +183,22 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         return MessageDigest.isEqual(hash(password, salt).getBytes(), stored.getBytes());
     }
 
+    /** Login sem senha de quem o FastLogin confirmou na Mojang (Minecraft original). */
+    void autoLogin(Player p) {
+        if (!p.isOnline() || !loggedIn.add(p.getUniqueId())) return;
+        p.sendMessage("§aMinecraft original confirmado, logado automaticamente!");
+        Database.log("login_premium", p, null);
+        welcome(p);
+    }
+
     boolean cmdRegister(Player p, String[] a) {
         if (isLoggedIn(p)) { p.sendMessage("§cVocê já está logado."); return true; }
         if (data.contains(passwordKey(p))) { p.sendMessage(msg("login")); return true; }
+        // nick de conta original só entra pelo FastLogin (se chegou aqui, a verificação da Mojang falhou)
+        if (Bukkit.getPluginManager().isPluginEnabled("FastLogin") && Skins.CACHE.getOrDefault(p.getName().toLowerCase(), Optional.empty()).isPresent()) {
+            p.sendMessage("§cEsse nick é de uma conta original. Entre pelo Minecraft original.");
+            return true;
+        }
         if (a.length < 2 || !a[0].equals(a[1])) { p.sendMessage("§cUse: /register <senha> <senha>"); return true; }
         if (a[0].length() < 4 || a[0].length() > 32) { p.sendMessage("§cA senha precisa ter de 4 a 32 caracteres."); return true; }
         byte[] salt = new byte[16];
@@ -261,7 +290,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     static void oldPvp(Player p) { p.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(1024); }
 
     @EventHandler
-    public void onWorldChange(PlayerChangedWorldEvent e) { oldPvp(e.getPlayer()); }
+    public void onWorldChange(PlayerChangedWorldEvent e) { oldPvp(e.getPlayer()); Hub.sky(e.getPlayer()); }
 
     static Player attacker(Entity damager) {
         if (damager instanceof Player p) return p;
@@ -586,10 +615,10 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         return true;
     }
 
-    /** Casa só no Mundo Livre e nas plots (o resto do mapa é protegido). */
+    /** Casa só nas plots (e no Mundo Livre, que só a staff acessa). */
     boolean cmdSetHome(Player p, String[] a) {
         String w = p.getWorld().getName();
-        if (!w.equals(Hub.FREE_WORLD) && !w.equals(Plots.WORLD)) { p.sendMessage("§cSó dá para marcar casa no Mundo Livre ou na sua plot."); return true; }
+        if (!w.equals(Hub.FREE_WORLD) && !w.equals(Plots.WORLD)) { p.sendMessage("§cSó dá para marcar casa na sua plot."); return true; }
         String name = a.length > 0 ? a[0].toLowerCase() : "casa";
         var homes = data.getConfigurationSection("homes." + p.getUniqueId());
         int max = getConfig().getInt("homes-per-player." + Board.rank(p), 3);

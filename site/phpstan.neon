@@ -19,3 +19,9 @@ parameters:
 
     excludePaths:
         - database/migrations/*
+
+    # o phpstan não entende o $this que o Pest injeta nos testes (TestCase do Laravel), então esses erros são falso positivo
+    ignoreErrors:
+        -
+            identifiers: [method.notFound, method.nonObject, property.nonObject]
+            path: tests/*

@@ -1,99 +1,35 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark scheme-dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Se7ePlay: servidor de Minecraft FullPvP com minas PvP, rankup, plots e armas especiais. Compre seu VIP e receba na hora no jogo." />
+        <meta name="theme-color" content="#0a0a0a" />
+        <meta property="og:image" content="{{ asset('favicon.png') }}" />
 
         <title>
             {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
         </title>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon.png" type="image/png">
+        <link rel="apple-touch-icon" href="/favicon.png">
 
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @fluxAppearance
 
         @livewireStyles
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
+    <body class="min-h-screen bg-zinc-950">
         @if($layout === 'sidebar')
             <x-sidebar />
         @elseif($layout === 'navbar')
-            <flux:header container class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
-                <flux:sidebar.toggle class="lg:hidden mr-2" icon="bars-2" inset="left" />
-
-                <x-app-logo href="{{ route('home') }}" wire:navigate />
-
-                @auth
-                    <flux:navbar class="-mb-px max-lg:hidden">
-                        <flux:navbar.item icon="layout-grid" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                            {{ __('Dashboard') }}
-                        </flux:navbar.item>
-                    </flux:navbar>
-                @endauth
-
-                <flux:spacer />
-
-                @auth
-                    <flux:dropdown position="bottom" align="start">
-                        <flux:sidebar.profile
-                            :name="auth()->user()->name"
-                            :initials="auth()->user()->initials()"
-                            icon:trailing="chevrons-up-down"
-                            data-test="sidebar-menu-button"
-                        />
-
-                        <flux:menu>
-                            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-                                <flux:avatar
-                                    :name="auth()->user()->name"
-                                    :initials="auth()->user()->initials()"
-                                />
-                                <div class="grid flex-1 text-start text-sm leading-tight">
-                                    <flux:heading class="truncate">{{ auth()->user()->name }}</flux:heading>
-                                    <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
-                                </div>
-                            </div>
-                            <flux:menu.separator />
-                            <flux:menu.radio.group>
-                                <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
-                                    {{ __('Settings') }}
-                                </flux:menu.item>
-                                <form method="POST" action="{{ route('logout') }}" class="w-full">
-                                    @csrf
-                                    <flux:menu.item
-                                        as="button"
-                                        type="submit"
-                                        icon="arrow-right-start-on-rectangle"
-                                        class="w-full cursor-pointer"
-                                        data-test="logout-button"
-                                    >
-                                        {{ __('Log out') }}
-                                    </flux:menu.item>
-                                </form>
-                            </flux:menu.radio.group>
-                        </flux:menu>
-                    </flux:dropdown>
-                @endauth
-
-                @guest
-                    <div class="flex items-center gap-4">
-                        <flux:navbar.item :href="route('login')" :current="request()->routeIs('login')" wire:navigate>
-                            {{ __('Log in') }}
-                        </flux:navbar.item>
-                        <flux:navbar.item :href="route('register')" :current="request()->routeIs('register')" wire:navigate>
-                            {{ __('Register') }}
-                        </flux:navbar.item>
-                    </div>
-                @endguest
+            <flux:header container class="border-b border-zinc-700 bg-zinc-900">
+                <x-app-logo href="{{ route('home') }}" class="min-h-11" wire:navigate />
             </flux:header>
         @endif
 
-        <flux:main>
+        <flux:main container>
             {{ $slot }}
         </flux:main>
 

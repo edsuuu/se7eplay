@@ -4,6 +4,7 @@
 currency-name: 'Dollars'
 starting-balance: 500
 kill-reward: 50
+login-timeout-seconds: 15  # quem não fizer /login ou /register nesse tempo é kickado
 combat-tag-seconds: 10     # quem deslogar até X s depois de levar/dar hit morre
 kit-cooldown-minutes: 5
 clans: {create-cost: 10000}  # preço para criar um clan

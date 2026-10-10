@@ -7,44 +7,41 @@ namespace App\Livewire\Store;
 use App\Models\Order;
 use App\Models\Package;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
 final class Index extends Component
 {
-    /**
-     * @var array<int, string>
-     */
-    public array $cart = [];
+    #[Locked]
+    public string $packageId = '';
 
     public string $nick = '';
 
+    #[Locked]
     public string $successMessage = '';
 
-    public function mount(): void
-    {
-        $this->cart = [];
-        $this->successMessage = '';
-    }
-
-    public function addToCart(string $packageId): void
+    /**
+     * Um VIP por pedido: a cada entrega o plugin troca o cargo e, se o VIP for outro, recomeça
+     * o prazo do zero, então VIPs diferentes no mesmo pedido fariam o jogador pagar por um que nunca usa.
+     */
+    public function selectPackage(string $packageId): void
     {
         if (! Package::query()->whereKey($packageId)->exists()) {
             return;
         }
 
-        $this->cart[] = $packageId;
+        $this->packageId = $packageId;
         $this->successMessage = '';
+        $this->resetErrorBag('cart');
     }
 
-    public function removeFromCart(int $index): void
+    public function updatedNick(): void
     {
-        unset($this->cart[$index]);
-        $this->cart = array_values($this->cart);
+        $this->nick = mb_trim($this->nick);
+        $this->validateOnly('nick');
     }
 
     /**
@@ -53,15 +50,13 @@ final class Index extends Component
      */
     public function checkout(): void
     {
-        $this->validate(
-            ['nick' => ['required', 'regex:/^[A-Za-z0-9_]{3,16}$/']],
-            ['nick.required' => 'Digite seu nick do Minecraft.', 'nick.regex' => 'Nick inválido: use de 3 a 16 letras, números ou _.'],
-        );
+        $this->nick = mb_trim($this->nick);
+        $this->validate();
 
-        $packages = $this->cartPackages();
+        $package = Package::query()->find($this->packageId);
 
-        if ($packages->isEmpty()) {
-            $this->addError('cart', 'Seu carrinho está vazio.');
+        if (is_null($package)) {
+            $this->addError('cart', 'Escolha um VIP antes de pagar.');
 
             return;
         }
@@ -76,25 +71,15 @@ final class Index extends Component
 
         RateLimiter::hit($rateKey, 60);
 
-        $status = config('store.fake_payment') ? 'paid' : 'pending';
+        $status = config()->boolean('store.fake_payment') ? 'paid' : 'pending';
 
         try {
-            DB::transaction(function () use ($packages, $status): void {
-                foreach ($this->cart as $packageId) {
-                    $package = $packages->get($packageId);
-
-                    if (is_null($package)) {
-                        continue;
-                    }
-
-                    Order::query()->create([
-                        'nick' => $this->nick,
-                        'package' => $packageId,
-                        'price' => $package->price,
-                        'status' => $status,
-                    ]);
-                }
-            });
+            Order::query()->create([
+                'nick' => $this->nick,
+                'package' => $package->id,
+                'price' => $package->price,
+                'status' => $status,
+            ]);
         } catch (Throwable $exception) {
             Log::channel('daily')->error('[ERRO] falha ao salvar o pedido da loja', [
                 'exception' => $exception,
@@ -102,7 +87,7 @@ final class Index extends Component
                 'file' => $exception->getFile(),
                 'line' => $exception->getLine(),
                 'nick' => $this->nick,
-                'cart' => $this->cart,
+                'package' => $package->id,
             ]);
 
             $this->addError('cart', 'Não foi possível concluir o pedido. Tente de novo.');
@@ -112,68 +97,75 @@ final class Index extends Component
 
         Log::channel('daily')->info('[INFO] pedido da loja criado', [
             'nick' => $this->nick,
-            'cart' => $this->cart,
+            'package' => $package->id,
             'status' => $status,
             'ip' => request()->ip(),
         ]);
 
         $this->successMessage = $status === 'paid'
-            ? 'Pagamento aprovado! O VIP chega em '.$this->nick.' em alguns segundos, mesmo offline.'
+            ? $package->name.' confirmado! Ele chega para '.$this->nick.' em alguns segundos, mesmo offline.'
             : 'Pedido criado! Aguardando a confirmação do pagamento.';
-        $this->cart = [];
+        $this->packageId = '';
     }
 
     public function render(): View
     {
-        $packages = Package::query()->orderBy('sort')->get()->keyBy('id');
-
-        $cartItems = [];
-        $total = 0.0;
-
-        foreach ($this->cart as $index => $packageId) {
-            $package = $packages->get($packageId);
-
-            if (is_null($package)) {
-                continue;
-            }
-
-            $total += (float) $package->price;
-            $cartItems[] = [
-                'index' => $index,
-                'name' => $package->name,
-                'price' => $this->money((float) $package->price),
-            ];
-        }
+        $packages = Package::query()->orderBy('sort')->get();
 
         $cards = [];
+        $selectedName = '';
+        $total = $this->money(0);
 
         foreach ($packages as $package) {
+            $price = $this->money((float) $package->price);
+            $isSelected = $package->id === $this->packageId;
+
+            if ($isSelected) {
+                $selectedName = $package->name;
+                $total = $price;
+            }
+
             $cards[] = [
                 'id' => $package->id,
                 'name' => $package->name,
-                'price' => $this->money((float) $package->price),
-                'duration' => $package->days > 0 ? $package->days.' dias' : 'para sempre',
+                'price' => $price,
+                'duration' => $package->days.' dias',
                 'perks' => explode("\n", (string) $package->perks),
-                'isPermanent' => $package->days === 0,
+                'isSelected' => $isSelected,
             ];
         }
 
+        $serverIp = config()->string('store.server_ip');
+
         return view('livewire.store.index', [
             'cards' => $cards,
-            'cartItems' => $cartItems,
-            'total' => $this->money($total),
-            'isCartEmpty' => empty($cartItems),
+            'selectedName' => $selectedName,
+            'total' => $total,
+            'hasSelection' => $selectedName !== '',
             'hasSuccessMessage' => $this->successMessage !== '',
-            'serverIp' => config('store.server_ip'),
+            'isFakePayment' => config()->boolean('store.fake_payment'),
+            'serverIp' => $serverIp,
+            'hasServerIp' => $serverIp !== '',
         ]);
     }
 
     /**
-     * @return Collection<string, Package>
+     * @return array<string, array<int, string>>
      */
-    private function cartPackages(): Collection
+    protected function rules(): array
     {
-        return Package::query()->whereIn('id', $this->cart)->get()->keyBy('id');
+        return ['nick' => ['required', 'regex:/^[A-Za-z0-9_]{3,16}$/']];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'nick.required' => 'Digite seu nick do Minecraft.',
+            'nick.regex' => 'Nick inválido: use de 3 a 16 letras, números ou _, sem espaços.',
+        ];
     }
 
     private function money(float $value): string

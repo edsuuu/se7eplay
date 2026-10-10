@@ -8,6 +8,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.type.Leaves;
+import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
@@ -77,7 +78,6 @@ final class Builder {
         mineMadeira(0, -1000);
         minePvp(0, 1000);
         mineVip(1000, 1000);
-        World free = Bukkit.getWorld(Hub.FREE_WORLD);
         Se7ePlay.plugin.data.set("warps.mundolivre", null); // no original não tinha portal pro Mundo Livre
         World plots = Bukkit.getWorld(Plots.WORLD);
         if (plots != null) Se7ePlay.plugin.setWarp("plots", new Location(plots, Plots.ROAD / 2.0, Plots.H + 1, Plots.ROAD / 2.0, -45, 0));
@@ -544,15 +544,9 @@ final class Builder {
 
     static void minesLobby() {
         Pat zig = (x, y, z) -> Math.floorMod(x + z + (y % 4 < 2 ? y % 4 : 4 - y % 4), 5) == 0 || Math.floorMod(x - z, 7) == 0 ? LAMP : QUARTZ_BLOCK.createBlockData();
-        room(0, 0, 16, 12, 7, zig, zig, solid(GLASS));
-        // quem chega olha reto pro portal largo de lajes da Mina PvP; as outras minas ficam nas paredes do lado
-        org.bukkit.block.data.type.Slab doubleSlab = (org.bukkit.block.data.type.Slab) SMOOTH_STONE_SLAB.createBlockData();
-        doubleSlab.setType(org.bukkit.block.data.type.Slab.Type.DOUBLE);
-        for (int x = -5; x <= 5; x++)
-            for (int y = 0; y <= 5; y++)
-                set(x, y, -11, Math.abs(x) == 5 || y == 0 || y == 5 ? doubleSlab : WATER.createBlockData());
-        portal("mina-pvp", -4, 1, -11, 4, 4, -11);
-        postSign(-7, -9, 1, SOUTH, "&c&lMina PvP", "&0Entre no portal");
+        room(0, 0, 16, 12, 7, zig, zig, zig); // teto de quartzo com lâmpadas, como o piso (vídeo de 2014, 6:33)
+        pvpArch(zig);
+        postSign(-9, -10, 1, SOUTH, "&c&lMina PvP", "&0Entre no portal");
         gate("mina-principal", -15, 0, -6, EAST, EMERALD_BLOCK, "Mina Principal");
         gate("mina-madeira", -15, 0, 3, EAST, OAK_LOG, "Mina Madeira");
         gate("mina-lapis", 15, 0, -6, WEST, LAPIS_ORE, "Mina Lapis");
@@ -561,6 +555,37 @@ final class Builder {
         for (int z : new int[]{-10, -9, 7, 8}) { set(-15, 1, z, ENDER_CHEST); set(15, 1, z, ENDER_CHEST); }
         postSign(-4, 9, 1, NORTH, "&6/rankup", "&7para liberar", "&7novas minas", "&6/ranks");
         warp("minas", 0, 1, 7, 180);
+    }
+
+    /**
+     * Portal da Mina PvP (vídeo de 2014, 7:00): arco meio circular de lajes de pedra lisa na parede da frente,
+     * com água dentro e as lâmpadas da parede aparecendo atrás. Quem chega e corre reto entra nele.
+     */
+    static void pvpArch(Pat wall) {
+        double a = 8.5, b = 4.6; // meia largura e altura do arco
+        int wz = -12;            // parede norte do saguão
+        for (int x = -9; x <= 9; x++) {
+            double c = 1 + (Math.abs(x) < a ? b * Math.sqrt(1 - x * x / (a * a)) : 0); // altura da curva nessa coluna
+            for (int y = 1; y <= 7; y++) {
+                BlockData d;
+                if (y + 1 <= c) d = WATER.createBlockData();                                     // abaixo da curva: água
+                else if (y < c) d = slab(c - y >= 0.5 ? Slab.Type.TOP : Slab.Type.DOUBLE, c - y >= 0.5); // a curva passa aqui
+                else if (y < c + 1) d = slab(Slab.Type.DOUBLE, false);                           // borda de lajes
+                else continue;                                                                   // resto é parede
+                set(x, y, wz, d);
+                if (d.getMaterial() == WATER) set(x, y, wz - 1, wall.at(x, y, wz - 1));         // fundo com lâmpadas
+                else set(x, y, wz + 1, slab(((Slab) d).getType(), false));                      // aba saindo da parede
+            }
+            if (Math.abs(x) < a) set(x, 1, wz + 1, slab(Slab.Type.BOTTOM, false)); // soleira
+        }
+        portal("mina-pvp", -8, 1, wz, 8, 5, wz);
+    }
+
+    static Slab slab(Slab.Type type, boolean water) {
+        Slab s = (Slab) SMOOTH_STONE_SLAB.createBlockData();
+        s.setType(type);
+        s.setWaterlogged(water);
+        return s;
     }
 
     /**
