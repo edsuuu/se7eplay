@@ -49,6 +49,30 @@ final class Board {
         refreshAll();
     }
 
+    /** Nível do VIP (0 = não é VIP; Bronze 1, Prata 2, Ouro 3, Diamante 4). */
+    static int vipLevel(OfflinePlayer p) { return ranks().getInt(rank(p) + ".vip-level"); }
+
+    static boolean isVipRank(String rank) { return ranks().getInt(rank + ".vip-level") > 0; }
+
+    static String vipName(int level) {
+        for (String r : ranks().getKeys(false))
+            if (ranks().getInt(r + ".vip-level") == level) return Se7ePlay.color(ranks().getString(r + ".prefix")).trim();
+        return "VIP";
+    }
+
+    /**
+     * Dá dias de VIP (não existe VIP permanente). Mesmo VIP soma os dias; outro VIP troca e conta do zero.
+     */
+    static void giveVip(OfflinePlayer target, String rank, int days) {
+        var data = Se7ePlay.plugin.data;
+        String key = "vip-expire." + target.getUniqueId();
+        long base = rank(target).equals(rank) ? Math.max(System.currentTimeMillis(), data.getLong(key)) : System.currentTimeMillis();
+        data.set(key, base + Math.max(1, days) * 86_400_000L);
+        setRank(target, rank);
+        if (target.getPlayer() != null)
+            target.getPlayer().sendMessage("§6Você agora é " + Se7ePlay.color(ranks().getString(rank + ".prefix")) + "§6por " + days + " dias! Obrigado!");
+    }
+
     /** Permissão de admin para Dono/Admin (Mod só passa pela proteção, não usa comandos de admin). */
     static void apply(Player p) {
         PermissionAttachment old = perms.remove(p.getUniqueId());

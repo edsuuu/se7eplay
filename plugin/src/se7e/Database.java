@@ -212,14 +212,7 @@ final class Database {
         ConfigurationSection p = packages().getConfigurationSection(pkg);
         if (p == null) { Se7ePlay.plugin.getLogger().warning("Pedido " + orderId + " com pacote desconhecido: " + pkg); return; }
         OfflinePlayer target = Bukkit.getOfflinePlayer(nick);
-        String key = "vip-expire." + target.getUniqueId();
-        int days = p.getInt("days");
-        var data = Se7ePlay.plugin.data;
-        if (days <= 0) data.set(key, null); // permanente
-        else if (!data.contains(key) && Board.rank(target).equals(p.getString("rank"))) {
-            // já era permanente: não estraga
-        } else data.set(key, Math.max(System.currentTimeMillis(), data.getLong(key)) + days * 86_400_000L);
-        Board.setRank(target, p.getString("rank"));
+        Board.giveVip(target, p.getString("rank"), p.getInt("days"));
         Bukkit.broadcastMessage("§6[Loja] §f" + nick + " §6comprou §e" + p.getString("name") + "§6! Obrigado por ajudar o servidor!");
         log("vip_delivered", nick, target.getUniqueId(), null, "pedido=" + orderId + " pacote=" + pkg);
         Bukkit.getScheduler().runTaskAsynchronously(Se7ePlay.plugin, () -> {

@@ -30,6 +30,7 @@ commands:
   resetpassword: {aliases: [resetsenha], permission: se7e.admin}
   eco: {permission: se7e.admin}
   rank: {aliases: [cargo], permission: se7e.admin}
+  darvip: {aliases: [givevip, setvip], permission: se7e.admin}
   setspawn: {permission: se7e.admin}
   setwarp: {permission: se7e.admin}
   delwarp: {permission: se7e.admin}

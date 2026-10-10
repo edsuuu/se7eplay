@@ -303,6 +303,13 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     public void onDeath(PlayerDeathEvent e) {
         Player victim = e.getEntity(), killer = victim.getKiller();
         lastCombat.remove(victim.getUniqueId());
+        // onde não tem PvP (minas normais, spawn, plots) não perde nada; onde tem PvP dropa tudo
+        if (isSafe(victim.getLocation())) {
+            e.setKeepInventory(true);
+            e.getDrops().clear();
+            e.setKeepLevel(true);
+            e.setDroppedExp(0);
+        }
         data.set("stats." + victim.getUniqueId() + ".deaths", data.getInt("stats." + victim.getUniqueId() + ".deaths") + 1);
         int lostStreak = Optional.ofNullable(killStreak.remove(victim.getUniqueId())).orElse(0);
         if (killer == null || killer == victim) { save(); return; }
@@ -330,7 +337,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     // ===================== /fly: VIP só dentro da própria plot =====================
 
     boolean cmdFly(Player p) {
-        boolean vip = Board.rank(p).equals("vip");
+        boolean vip = Board.vipLevel(p) > 0;
         if (!Board.isStaff(p)) {
             if (!vip) { p.sendMessage("§cO /fly é só para VIPs."); return true; }
             if (!p.getWorld().getName().equals(Plots.WORLD) || !Plots.canUse(p, p.getLocation())) { p.sendMessage("§cVIP só pode voar dentro da sua plot."); return true; }
@@ -614,6 +621,21 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
                 save();
                 s.sendMessage("§aSenha de " + a[0] + " apagada. Ele vai precisar /registrar de novo.");
                 return true;
+            case "darvip": {
+                if (a.length < 2 || !Board.isVipRank(a[1].toLowerCase())) { s.sendMessage("§cUse: /darvip <nick> <bronze|prata|ouro|diamante> [dias]  (padrão 30 dias)"); return true; }
+                String tier = a[1].toLowerCase();
+                int days = 30;
+                if (a.length > 2) {
+                    try { days = Integer.parseInt(a[2]); } catch (NumberFormatException ex) { days = -1; }
+                    if (days < 1) { s.sendMessage("§cDias inválidos."); return true; }
+                }
+                OfflinePlayer target = Bukkit.getOfflinePlayer(a[0]);
+                Board.giveVip(target, tier, days);
+                Bukkit.broadcastMessage("§6" + a[0] + " §eagora é " + color(Board.ranks().getString(tier + ".prefix")) + "§e!");
+                s.sendMessage("§aVIP " + tier + " dado para " + a[0] + " por " + days + " dias.");
+                Database.log("vip_given", a[0], target.getUniqueId(), null, tier + " " + days + " dias por " + s.getName());
+                return true;
+            }
             case "rank":
                 if (a.length < 2 || !Board.ranks().contains(a[1].toLowerCase())) {
                     s.sendMessage("§cUse: /rank <nick> <" + String.join("|", Board.ranks().getKeys(false)) + ">");
