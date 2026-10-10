@@ -6,6 +6,7 @@ starting-balance: 500
 kill-reward: 50
 combat-tag-seconds: 10     # quem deslogar até X s depois de levar/dar hit morre
 kit-cooldown-minutes: 5
+clans: {create-cost: 10000}  # preço para criar um clan
 clear-ground-minutes: 10   # limpa itens do chão/monstros a cada X min (avisa 1 min antes); 0 = desliga
 
 # Cargos: a ordem aqui é a ordem no TAB. staff = passa pela proteção (constrói, quebra, abre menus);
@@ -89,8 +90,8 @@ welcome:
   - '&7/spawn  /warps  /kit pvp  /money  /plot claim  /comandos'
 
 messages:
-  register: '&cPara entrar digite: &f"/registrar senha senha"'
-  login: '&cPara entrar digite: &f"/logar senha"'
+  register: '&cPara entrar digite: &f"/register senha senha"'
+  login: '&cPara entrar digite: &f"/login senha"'
   joined: '&9{nick} Entrou no Jogo!'
   left: '&9{nick} Saiu do Jogo!'
 
@@ -101,7 +102,8 @@ commands-help:
   - '&e/rankup &7- sobe de rank e libera minas   &e/ranks'
   - '&e/plot claim &7- cria sua plot   &e/p h &7- vai pra sua plot'
   - '&e/sethome &7- &e/home &7- &e/tpa <nick> &7- &e/tpaceitar'
-  - '&e/tell <nick> <msg> &7- &e/r <msg>   &e/pagar <nick> <valor>'
+  - '&e/tell <nick> <msg> &7- &e/r <msg>   &e/pay <nick> <valor> &7(paga outro jogador)'
+  - '&e/clan &7- clans: create, invite, accept, leave, list'
   - '&7Loja: botão direito compra, esquerdo vende'
 
 vip-info:
@@ -115,6 +117,91 @@ vip-info:
 
 # id da arma (usado no /arma e na linha 4 da placa da loja, ex: Terremoto)
 weapons:
+  # itens VIP encantados até VII (só na Loja VIP)
+  pic diamante 7:
+    material: DIAMOND_PICKAXE
+    name: '&b&lPicareta de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {efficiency: 7, fortune: 7, unbreaking: 7}
+    unbreakable: false
+  pic netherite 7:
+    material: NETHERITE_PICKAXE
+    name: '&5&lPicareta de Netherite VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {efficiency: 7, fortune: 7, unbreaking: 7}
+    unbreakable: false
+  machado dima 7:
+    material: DIAMOND_AXE
+    name: '&b&lMachado de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {efficiency: 7, sharpness: 7, unbreaking: 7}
+    unbreakable: false
+  espada dima 7:
+    material: DIAMOND_SWORD
+    name: '&b&lEspada de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {sharpness: 7, fire_aspect: 2, looting: 7, unbreaking: 7}
+    unbreakable: false
+  espada nether 7:
+    material: NETHERITE_SWORD
+    name: '&5&lEspada de Netherite VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {sharpness: 7, fire_aspect: 2, looting: 7, unbreaking: 7}
+    unbreakable: false
+  arco 7:
+    material: BOW
+    name: '&e&lArco VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {power: 7, punch: 2, flame: 1, infinity: 1, unbreaking: 7}
+    unbreakable: false
+  elmo dima 7:
+    material: DIAMOND_HELMET
+    name: '&b&lCapacete de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, unbreaking: 7}
+    unbreakable: false
+  peito dima 7:
+    material: DIAMOND_CHESTPLATE
+    name: '&b&lPeitoral de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, unbreaking: 7}
+    unbreakable: false
+  calca dima 7:
+    material: DIAMOND_LEGGINGS
+    name: '&b&lCalça de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, unbreaking: 7}
+    unbreakable: false
+  bota dima 7:
+    material: DIAMOND_BOOTS
+    name: '&b&lBota de Diamante VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, feather_falling: 7, unbreaking: 7}
+    unbreakable: false
+  elmo nether 7:
+    material: NETHERITE_HELMET
+    name: '&5&lCapacete de Netherite VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, unbreaking: 7}
+    unbreakable: false
+  peito nether 7:
+    material: NETHERITE_CHESTPLATE
+    name: '&5&lPeitoral de Netherite VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, unbreaking: 7}
+    unbreakable: false
+  calca nether 7:
+    material: NETHERITE_LEGGINGS
+    name: '&5&lCalça de Netherite VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, unbreaking: 7}
+    unbreakable: false
+  bota nether 7:
+    material: NETHERITE_BOOTS
+    name: '&5&lBota de Netherite VII'
+    lore: ['&6Item VIP Se7ePlay']
+    enchantments: {protection: 7, feather_falling: 7, unbreaking: 7}
+    unbreakable: false
   raio:
     material: DIAMOND_AXE
     name: '&e&lMachado do Raio'

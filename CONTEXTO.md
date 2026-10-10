@@ -102,27 +102,43 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
   - ClearLag não apaga as vitrines;
   - compra no site entrega o VIP em cerca de 2 s.
 
-## 6. PENDENTE (o dono pediu e ainda não foi feito)
+## 6. Status das pendências
 
-1. **Tirar o portal "Mundo Livre"** da sala de portais. No original não existia (pedido explícito).
-2. **Portal das minas no spawn é todo branco.** Ao entrar nele e **ir correndo reto**, você cai direto no **portal da Mina PvP, que é feito de lajes**.
-   - Ou seja: o saguão das minas precisa estar alinhado para que, saindo do portal de chegada e indo reto, você entre no portal de lajes da PvP.
-   - A moldura do portal da Mina PvP já foi trocada para lajes duplas de pedra. Falta refazer o saguão: chegada voltada para esse portal, portal de chegada/saída branco.
-   - Rever `osg 6:33–6:37` e `sg0 5:12–5:40`.
-3. **Mina PvP**: o dono disse duas vezes que "ainda está totalmente diferente". A versão atual (`Builder.minePvp`) segue o `OSG 7:01–7:25`:
-   - sala de chegada de pedra e pedregulho com glowstone e teto de vidro;
-   - corredor com parede de baús do fim;
-   - escada de tijolo atravessando o muro, descendo colada no muro com corrimão de vidro;
-   - campo de 91×91 quase todo pedra, com muros altíssimos.
-   - **Ele ainda não viu essa última versão.** Mandar print e comparar com `OSG 7:01–7:25` e com o `sg0` a partir de 4:00 (piso de lã vermelha com linhas de lâmpada e paredes de minério com quartzo).
-   - No caminho do OSG aparece também uma sala de **arenito com piso de lã vermelha e listras vermelho/branco** (6:39–6:55), antes do portal da PvP.
-4. **Minas normais** (Principal, Lápis, Madeira, VIP): conferir com `sg0 5:12`.
-   - Hoje: portal na parede norte, corredor de 6 entre a parede e o cubo, balcão de lajes contínuo à direita do portal e escada de quartzo até o topo.
-   - O dono pediu atenção ao **espaço entre o portal e a mina** e aos **lugares de vender**.
-5. **Espada Anti-Magia**: confirmar o efeito (seção 3).
-6. **Pagamento real** no site. Hoje `STORE_FAKE_PAYMENT=true` e qualquer um se dá VIP. Não abrir o site ao público assim.
-7. Quando o dono jogar, ele pode cair no meio de algo que mudou com `se7e build`. Avisar antes de reconstruir com ele online.
-8. Skins de jogador original não aparecem em `online-mode=false`. Se ele pedir, avaliar SkinsRestorer.
+### Feito na segunda rodada (testado com bots)
+
+- **Portal Mundo Livre removido**, junto com a warp. O mundo `mundo_livre` continua existindo, mas sem acesso.
+- **Portal MINA do spawn todo branco**: moldura e borda de quartzo.
+- **Saguão das minas igual ao OSG 6:33**:
+  - quartzo com lâmpada;
+  - quem chega olha reto para o **portal largo de lajes duplas da Mina PvP**, e andando reto entra nele;
+  - as outras minas ficam nas paredes laterais, com baús do fim.
+- **Mina PvP**: campo de 101×101, quase todo pedra, com escada de tijolo descendo colada no muro (OSG 7:01–7:25).
+- **Tudo a 1000 blocos um do outro**:
+  - hub: loja (0,1000), Loja VIP (1000,1000), portais (0,−1000), encantamentos (1000,−1000), arena (−1000,0);
+  - mundo `minas`: Principal (−1000,0), Lápis (1000,0), Madeira (0,−1000), PvP (0,1000), VIP (1000,1000).
+- **Teto fechado em todo lugar**: barreira invisível no spawn, na arena e nas minas; as salas têm teto de vidro.
+- **Loja VIP**:
+  - sala amarela e dourada (OSG 1:30), em que só VIP entra (área `loja-vip`);
+  - itens **encantados até VII**: picaretas de diamante e netherite (Eficiência/Fortuna/Inquebrável 7), machado, espadas (Afiação 7), arco (Força 7) e armaduras de diamante e netherite (Proteção 7);
+  - os ids ficam em `weapons:` no config e na linha 4 da placa (ex: "Pic Diamante 7").
+- **Armas especiais na frente** de quem entra na loja.
+- **Clans** (`/clan create|invite|accept|leave|kick|disband|list|info|chat`):
+  - tag no chat, sem dano entre membros, `/clan list` com KDR;
+  - criar custa 10000.
+- **Skin de jogador original**: no pré-login o servidor busca a skin na Mojang pelo nick, e o rosto aparece no TAB.
+- **Barra de cooldown**: a velocidade de ataque é reaplicada ao entrar, renascer e trocar de mundo.
+  - O indicador de ataque é uma opção do cliente (Opções → Vídeo → Indicador de ataque). O servidor só consegue deixar o ataque instantâneo.
+- **Comandos e mensagens em inglês** onde era assim no original: `/register`, `/login` e `/pay`. Os nomes em português continuam funcionando.
+- **Ícone do servidor** (`server/server-icon.png`), gerado por `tools/make_icon.py`.
+
+### Ainda falta
+
+1. **Prints de tudo** para o dono comparar com os vídeos: Mina PvP, saguão das minas, Loja VIP e títulos do spawn.
+   O dono reclamou do cursor lento quando o agente controla a tela, então pergunte antes de pegar o controle.
+2. **Espada Anti-Magia**: confirmar com o dono o efeito.
+3. **Pagamento real** no site: hoje `STORE_FAKE_PAYMENT=true`.
+4. **Testar os `.bat` no Windows.**
+5. Avisar antes de rodar `se7e build` com gente online.
 
 ## 7. Windows
 

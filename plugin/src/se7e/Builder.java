@@ -64,19 +64,21 @@ final class Builder {
         World hub = Hub.world();
         use(hub, 0, hub.getMinHeight() + 3, 0); // mundo plano: grama em -61
         spawn();
-        shopRoom(0, 300);
-        portalsRoom(0, -300);
-        enchantRoom(60, -300);
-        arena(-300, 0);
+        // cada lugar bem longe do outro (1000 blocos)
+        shopRoom(0, 1000);
+        vipShopRoom(1000, 1000);
+        portalsRoom(0, -1000);
+        enchantRoom(1000, -1000);
+        arena(-1000, 0);
         use(Hub.minesWorld(), 0, 64, 0);
         minesLobby();
-        minePrincipal(-90, 100);
-        mineLapis(-30, 100);
-        mineMadeira(30, 100);
-        minePvp(110, 100);
-        mineVip(190, 100);
+        minePrincipal(-1000, 0);
+        mineLapis(1000, 0);
+        mineMadeira(0, -1000);
+        minePvp(0, 1000);
+        mineVip(1000, 1000);
         World free = Bukkit.getWorld(Hub.FREE_WORLD);
-        if (free != null) Se7ePlay.plugin.setWarp("mundolivre", free.getHighestBlockAt(free.getSpawnLocation()).getLocation().add(0.5, 1, 0.5));
+        Se7ePlay.plugin.data.set("warps.mundolivre", null); // no original não tinha portal pro Mundo Livre
         World plots = Bukkit.getWorld(Plots.WORLD);
         if (plots != null) Se7ePlay.plugin.setWarp("plots", new Location(plots, Plots.ROAD / 2.0, Plots.H + 1, Plots.ROAD / 2.0, -45, 0));
         Se7ePlay.plugin.save();
@@ -309,7 +311,7 @@ final class Builder {
         BlockFace[] dirs = {NORTH, EAST, SOUTH, WEST};
         String[] titles = {"MINA", "PVP", "LOJA", "PORTAIS"};
         String[] warps = {"minas", "pvp", "loja", "portais"};
-        Material[] frames = {EMERALD_BLOCK, QUARTZ_BLOCK, GOLD_BLOCK, LAPIS_BLOCK};
+        Material[] frames = {QUARTZ_BLOCK, QUARTZ_BLOCK, GOLD_BLOCK, LAPIS_BLOCK}; // portal das minas é todo branco
         for (int i = 0; i < 4; i++) {
             BlockFace d = dirs[i];
             int dx = d.getModX(), dz = d.getModZ(), rx = -dz, rz = dx;
@@ -350,6 +352,8 @@ final class Builder {
             bigPortal(warps[i], dx * (R - 1), 15, dz * (R - 1), d, frames[i], titles[i]);
         }
         temple();
+        // teto fechado e invisível: o céu continua aparecendo, mas ninguém sai por cima
+        fill(-R - 3, WALL + 1, -R - 3, R + 3, WALL + 1, R + 3, BARRIER);
         area("spawn", -R, 0, -R, R, WALL + 6, R, false);
     }
 
@@ -364,7 +368,8 @@ final class Builder {
                 if (inOct(a, h, r)) {
                     boolean edge = !inOct(a - 1, h, r) || !inOct(a + 1, h, r) || !inOct(a, h - 1, r) || !inOct(a, h + 1, r);
                     set(x, y, z, edge ? frameMat : WATER);
-                } else if (inOct(a - 1, h, r) || inOct(a + 1, h, r) || inOct(a, h - 1, r) || inOct(a, h + 1, r)) set(x, y, z, LAMP);
+                } else if (inOct(a - 1, h, r) || inOct(a + 1, h, r) || inOct(a, h - 1, r) || inOct(a, h + 1, r))
+                    set(x, y, z, title.equals("MINA") ? QUARTZ_BLOCK.createBlockData() : LAMP);
             }
         portal(warp, cx - (r - 1) * ux, by + 1, cz - (r - 1) * uz, cx + (r - 1) * ux, by + 2 * r - 1, cz + (r - 1) * uz);
         // quem olha da praça (de frente para o muro) lê da esquerda para a direita
@@ -409,8 +414,8 @@ final class Builder {
         for (int[] c : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) set(c[0], 3, c[1], ENDER_CHEST);
         // placas do spawn (textos dos vídeos)
         postSign(4, 4, 3, SOUTH_EAST, "&5Bem Vindo", "&5ao", "&cFullPvP", "&aSe7ePlay");
-        postSign(-4, 4, 3, SOUTH_WEST, "&cDIGITE", "/registrar", "senha senha", "&cp/ registrar");
-        postSign(-4, -4, 3, NORTH_WEST, "&cDIGITE", "/logar", "senha", "&cp/ logar");
+        postSign(-4, 4, 3, SOUTH_WEST, "&cDIGITE", "/register", "senha senha", "&cp/ registrar");
+        postSign(-4, -4, 3, NORTH_WEST, "&cDIGITE", "/login", "senha", "&cp/ logar");
         postSign(4, -4, 3, NORTH_EAST, "Para saber", "mais comandos", "Digite", "&c/comandos");
         postSign(5, 0, 3, EAST, "&lRegras:", "Respeite todos", "Sem hack/fake", "Hack = ban");
         postSign(-5, 0, 3, WEST, "Staff nao se", "responsabiliza", "por itens", "perdidos");
@@ -448,7 +453,34 @@ final class Builder {
                 {64, "B 500", "Torch"}, {1, "B 300", "Chest"}, {16, "B 2000", "Cobweb"}};
         for (int i = 0; i < west.length; i++) shopRow(cx - hx + 1, cz - 9 + 2 * i, EAST, west[i]);
         gate("spawn", cx, 0, cz + hz - 1, NORTH, QUARTZ_BLOCK, "Spawn");
+        gate("lojavip", cx + 9, 0, cz + hz - 1, NORTH, GOLD_BLOCK, "Loja VIP");
         warp("loja", cx, 1, cz + 5, 180);
+    }
+
+    /**
+     * Loja VIP (vídeo OSG 1:30): sala amarela e dourada com itens encantados até VII (combina com o Se7e).
+     * Só VIP entra (checado no Hub.onTeleport pela área "loja-vip").
+     */
+    static void vipShopRoom(int cx, int cz) {
+        int hx = 14, hz = 9;
+        room(cx, cz, hx, hz, 8, (x, y, z) -> ((x + z) & 1) == 0 ? QUARTZ_BLOCK.createBlockData() : GLOWSTONE.createBlockData(),
+                (x, y, z) -> y == 5 ? DIAMOND_BLOCK.createBlockData() : Math.floorMod(x + z + y, 3) == 0 ? GLOWSTONE.createBlockData() : YELLOW_WOOL.createBlockData(),
+                solid(GLASS));
+        Se7ePlay.plugin.data.set("areas." + roomId(cx, cz), null);
+        area("loja-vip", cx - hx, 0, cz - hz, cx + hx, 9, cz + hz, false);
+        String[][] front = {{"B 50000", "Pic Diamante 7", "&4Picareta", "&4Diamante VII"}, {"B 90000", "Pic Netherite 7", "&4Picareta", "&4Netherite VII"},
+                {"B 40000", "Machado Dima 7", "&4Machado", "&4Diamante VII"}, {"B 60000", "Espada Dima 7", "&4Espada", "&4Diamante VII"},
+                {"B 100000", "Espada Nether 7", "&4Espada", "&4Netherite VII"}, {"B 50000", "Arco 7", "&4Arco", "&4VII"}};
+        for (int i = 0; i < front.length; i++)
+            display(cx - 5 + 2 * i, 1, cz - hz + 1, SOUTH, 1, front[i][0], front[i][1], "", front[i][2], front[i][3], "");
+        String[][] dima = {{"B 40000", "Elmo Dima 7", "&4Capacete"}, {"B 50000", "Peito Dima 7", "&4Peitoral"}, {"B 45000", "Calca Dima 7", "&4Calça"}, {"B 40000", "Bota Dima 7", "&4Bota"}};
+        for (int i = 0; i < dima.length; i++)
+            display(cx + hx - 1, 1, cz - 3 + 2 * i, WEST, 1, dima[i][0], dima[i][1], "", dima[i][2], "&4Diamante VII", "");
+        String[][] nether = {{"B 70000", "Elmo Nether 7", "&4Capacete"}, {"B 80000", "Peito Nether 7", "&4Peitoral"}, {"B 75000", "Calca Nether 7", "&4Calça"}, {"B 70000", "Bota Nether 7", "&4Bota"}};
+        for (int i = 0; i < nether.length; i++)
+            display(cx - hx + 1, 1, cz - 3 + 2 * i, EAST, 1, nether[i][0], nether[i][1], "", nether[i][2], "&4Netherite VII", "");
+        gate("loja", cx, 0, cz + hz - 1, NORTH, GOLD_BLOCK, "Voltar");
+        warp("lojavip", cx, 1, cz + 4, 180);
     }
 
     static void shopRow(int x, int z, BlockFace facing, Object[] item) {
@@ -461,11 +493,10 @@ final class Builder {
         int hx = 16, hz = 11;
         room(cx, cz, hx, hz, 8, mix(11, QUARTZ_BLOCK, REDSTONE_LAMP, 0.2),
                 (x, y, z) -> Math.floorMod(x + z + 2 * y, 7) == 0 ? LAMP : QUARTZ_BLOCK.createBlockData(), solid(GLASS));
-        gate("mundolivre", cx - 12, 0, cz - hz + 1, SOUTH, STONE_BRICKS, "Mundo Livre");
-        gate("plots", cx - 6, 0, cz - hz + 1, SOUTH, BRICKS, "Plots");
-        gate("encantamentos", cx, 0, cz - hz + 1, SOUTH, BOOKSHELF, "Encantamentos");
-        gate("minas", cx + 6, 0, cz - hz + 1, SOUTH, GOLD_ORE, "Minas");
-        gate("pvp", cx + 12, 0, cz - hz + 1, SOUTH, DIAMOND_BLOCK, "Arena PvP");
+        gate("plots", cx - 9, 0, cz - hz + 1, SOUTH, BRICKS, "Plots");
+        gate("encantamentos", cx - 3, 0, cz - hz + 1, SOUTH, BOOKSHELF, "Encantamentos");
+        gate("minas", cx + 3, 0, cz - hz + 1, SOUTH, GOLD_ORE, "Minas");
+        gate("pvp", cx + 9, 0, cz - hz + 1, SOUTH, DIAMOND_BLOCK, "Arena PvP");
         gate("spawn", cx, 0, cz + hz - 1, NORTH, QUARTZ_BLOCK, "Spawn");
         for (int x : new int[]{cx - 4, cx - 3, cx + 3, cx + 4}) set(x, 1, cz + hz - 1, ENDER_CHEST);
         warp("portais", cx, 1, cz + 5, 180);
@@ -496,6 +527,7 @@ final class Builder {
         for (int x = cx - r; x <= cx + r; x++)
             for (int z = cz - r; z <= cz + r; z++) {
                 boolean edge = Math.max(Math.abs(x - cx), Math.abs(z - cz)) == r, platform = z <= cz - r + 4;
+                set(x, 12, z, BARRIER); // teto fechado e invisível
                 if (edge) {
                     for (int y = 0; y <= 10; y++) set(x, y, z, mosaic.at(x, y, z));
                     set(x, 11, z, CHISELED_QUARTZ_BLOCK);
@@ -513,21 +545,22 @@ final class Builder {
     static void minesLobby() {
         Pat zig = (x, y, z) -> Math.floorMod(x + z + (y % 4 < 2 ? y % 4 : 4 - y % 4), 5) == 0 || Math.floorMod(x - z, 7) == 0 ? LAMP : QUARTZ_BLOCK.createBlockData();
         room(0, 0, 16, 12, 7, zig, zig, solid(GLASS));
-        gate("mina-principal", -12, 0, -11, SOUTH, EMERALD_BLOCK, "Mina Principal");
-        gate("mina-madeira", -6, 0, -11, SOUTH, OAK_LOG, "Mina Madeira");
-        gate("mina-lapis", 0, 0, -11, SOUTH, LAPIS_ORE, "Mina Lapis");
-        gate("mina-pvp", 6, 0, -11, SOUTH, SMOOTH_STONE_SLAB, "Mina PvP");
-        // moldura de lajes duplas (como no original)
+        // quem chega olha reto pro portal largo de lajes da Mina PvP; as outras minas ficam nas paredes do lado
         org.bukkit.block.data.type.Slab doubleSlab = (org.bukkit.block.data.type.Slab) SMOOTH_STONE_SLAB.createBlockData();
         doubleSlab.setType(org.bukkit.block.data.type.Slab.Type.DOUBLE);
-        for (int a = -2; a <= 2; a++)
-            for (int h = 0; h <= 5; h++)
-                if (Math.abs(a) == 2 || h == 0 || h == 5) set(6 + a, h, -11, doubleSlab);
-        gate("mina-vip", 12, 0, -11, SOUTH, DIAMOND_BLOCK, "Mina VIP");
+        for (int x = -5; x <= 5; x++)
+            for (int y = 0; y <= 5; y++)
+                set(x, y, -11, Math.abs(x) == 5 || y == 0 || y == 5 ? doubleSlab : WATER.createBlockData());
+        portal("mina-pvp", -4, 1, -11, 4, 4, -11);
+        postSign(-7, -9, 1, SOUTH, "&c&lMina PvP", "&0Entre no portal");
+        gate("mina-principal", -15, 0, -6, EAST, EMERALD_BLOCK, "Mina Principal");
+        gate("mina-madeira", -15, 0, 3, EAST, OAK_LOG, "Mina Madeira");
+        gate("mina-lapis", 15, 0, -6, WEST, LAPIS_ORE, "Mina Lapis");
+        gate("mina-vip", 15, 0, 3, WEST, DIAMOND_BLOCK, "Mina VIP");
         gate("spawn", 0, 0, 11, NORTH, QUARTZ_BLOCK, "Spawn");
-        for (int x : new int[]{-15, 15}) set(x, 1, -11, ENDER_CHEST);
-        postSign(-4, 8, 1, NORTH, "&6/rankup", "&7para liberar", "&7novas minas", "&6/ranks");
-        warp("minas", 0, 1, 5, 180);
+        for (int z : new int[]{-10, -9, 7, 8}) { set(-15, 1, z, ENDER_CHEST); set(15, 1, z, ENDER_CHEST); }
+        postSign(-4, 9, 1, NORTH, "&6/rankup", "&7para liberar", "&7novas minas", "&6/ranks");
+        warp("minas", 0, 1, 7, 180);
     }
 
     /**
@@ -612,7 +645,7 @@ final class Builder {
      * de onde se pula num campo de minério gigante cercado por muros altíssimos.
      */
     static void minePvp(int cx, int cz) {
-        int r = 45, top = 12, e = r + 1, C = 13, B = top + 9, H = B + 24;
+        int r = 50, top = 12, e = r + 1, C = 13, B = top + 9, H = B + 24;
         Random rnd = new Random(77);
         Pat stone = (x, y, z) -> {
             if (y % 7 == 0) return COBBLESTONE.createBlockData();

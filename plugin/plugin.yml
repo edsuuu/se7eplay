@@ -17,6 +17,7 @@ commands:
   warp: {}
   warps: {}
   plot: {aliases: [p, plotme]}
+  clan: {aliases: [clans, cla]}
   fly: {}
   rankup: {aliases: [upar]}
   ranks: {}

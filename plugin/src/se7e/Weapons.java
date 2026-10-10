@@ -48,15 +48,21 @@ public final class Weapons implements Listener {
         return it == null || !it.hasItemMeta() ? null : it.getItemMeta().getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
     }
 
+    /** /arma <id com ou sem espaço> [nick] — ex: /arma terremoto, /arma pic diamante 7 Steve */
     static boolean command(CommandSender s, String[] a) {
-        if (a.length < 1 || create(a[0].toLowerCase()) == null) {
+        String id = String.join(" ", a).toLowerCase();
+        Player target = s instanceof Player p ? p : null;
+        if (create(id) == null && a.length > 1) {
+            id = String.join(" ", Arrays.copyOf(a, a.length - 1)).toLowerCase();
+            target = Bukkit.getPlayerExact(a[a.length - 1]);
+        }
+        if (a.length < 1 || create(id) == null) {
             s.sendMessage("§cUse: /arma <" + String.join("|", Se7ePlay.plugin.getConfig().getConfigurationSection("weapons").getKeys(false)) + "> [nick]");
             return true;
         }
-        Player target = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : s instanceof Player p ? p : null;
         if (target == null) { s.sendMessage("§cJogador não encontrado."); return true; }
-        target.getInventory().addItem(create(a[0].toLowerCase()));
-        s.sendMessage("§aArma entregue para " + target.getName());
+        target.getInventory().addItem(create(id));
+        s.sendMessage("§aItem entregue para " + target.getName());
         return true;
     }
 

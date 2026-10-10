@@ -64,6 +64,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         });
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Weapons(), this);
+        getServer().getPluginManager().registerEvents(new Clans(), this);
         Hub.start();
         Board.start();
         Database.start();
@@ -99,6 +100,12 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         for (Player p : Bukkit.getOnlinePlayers())
             if (p.getName().equalsIgnoreCase(e.getName()))
                 e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, "§cJá tem alguém online com esse nick!");
+        // pirata e original: quem tem conta original aparece com a skin (e o rosto no TAB)
+        if (!Bukkit.getOnlineMode()) Skins.textures(e.getName()).ifPresent(textures -> {
+            var profile = e.getPlayerProfile();
+            profile.setProperty(textures);
+            e.setPlayerProfile(profile);
+        });
     }
 
     @EventHandler
@@ -108,7 +115,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     }
 
     void onJoin(Player p) {
-        p.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(1024); // PvP 1.5.2: sem cooldown de ataque
+        oldPvp(p);
         Board.apply(p);
         Board.refreshAll();
         if (Bukkit.getOnlineMode()) { loggedIn.add(p.getUniqueId()); welcome(p); return; }
@@ -163,7 +170,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     boolean cmdRegister(Player p, String[] a) {
         if (isLoggedIn(p)) { p.sendMessage("§cVocê já está logado."); return true; }
         if (data.contains(passwordKey(p))) { p.sendMessage(msg("login")); return true; }
-        if (a.length < 2 || !a[0].equals(a[1])) { p.sendMessage("§cUse: /registrar <senha> <senha>"); return true; }
+        if (a.length < 2 || !a[0].equals(a[1])) { p.sendMessage("§cUse: /register <senha> <senha>"); return true; }
         if (a[0].length() < 4 || a[0].length() > 32) { p.sendMessage("§cA senha precisa ter de 4 a 32 caracteres."); return true; }
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
@@ -180,7 +187,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         String stored = data.getString(passwordKey(p));
         if (isLoggedIn(p)) { p.sendMessage("§cVocê já está logado."); return true; }
         if (stored == null) { p.sendMessage(msg("register")); return true; }
-        if (a.length < 1) { p.sendMessage("§cUse: /logar <senha>"); return true; }
+        if (a.length < 1) { p.sendMessage("§cUse: /login <senha>"); return true; }
         if (!matches(a[0], stored)) {
             int n = wrongPasswords.merge(p.getUniqueId(), 1, Integer::sum);
             Database.log("login_fail", p, "tentativa " + n);
@@ -206,7 +213,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         if (!isLoggedIn(p)) { e.setCancelled(true); return; }
         if (Punish.isMuted(p)) { e.setCancelled(true); p.sendMessage("§cVocê está mutado."); return; }
         String prefix = Board.prefix(p);
-        e.setFormat("§a[G] " + Board.rankupName(Board.rankupIndex(p)) + " " + prefix + Board.nameColor(prefix) + "%1$s§7: §f%2$s");
+        e.setFormat("§a[G] " + Clans.chatTag(p) + Board.rankupName(Board.rankupIndex(p)) + " " + prefix + Board.nameColor(prefix) + "%1$s§7: §f%2$s");
     }
 
     /** Jogador comum só usa os comandos do servidor (nada de comando vanilla). */
@@ -249,6 +256,12 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     }
 
     // ===================== PVP 1.5.2 =====================
+
+    /** Sem cooldown de ataque (some a barrinha de carregar o hit). Reaplicado ao entrar, renascer e trocar de mundo. */
+    static void oldPvp(Player p) { p.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(1024); }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent e) { oldPvp(e.getPlayer()); }
 
     static Player attacker(Entity damager) {
         if (damager instanceof Player p) return p;
@@ -329,6 +342,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     public void onRespawn(PlayerRespawnEvent e) {
         Location spawn = warp("spawn");
         if (spawn != null && !e.isBedSpawn() && !e.isAnchorSpawn()) e.setRespawnLocation(spawn);
+        Bukkit.getScheduler().runTask(this, () -> oldPvp(e.getPlayer()));
     }
 
     @EventHandler
@@ -390,7 +404,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     }
 
     boolean cmdPay(Player p, String[] a) {
-        if (a.length < 2) { p.sendMessage("§cUse: /pagar <nick> <valor>"); return true; }
+        if (a.length < 2) { p.sendMessage("§cUse: /pay <nick> <valor>"); return true; }
         Player target = Bukkit.getPlayerExact(a[0]);
         double v = parseAmount(a[1]);
         if (target == null || target == p) { p.sendMessage("§cJogador não encontrado."); return true; }
@@ -662,6 +676,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
             case "rankup": return Board.cmdRankup(p);
             case "ranks": return Board.cmdRanks(p);
             case "plot": return Plots.command(p, a);
+            case "clan": return Clans.command(p, a);
             case "tell": return cmdTell(p, a.length > 0 ? a[0] : null, a.length > 1 ? Arrays.copyOfRange(a, 1, a.length) : new String[0]);
             case "reply": {
                 UUID last = lastMessage.get(p.getUniqueId());

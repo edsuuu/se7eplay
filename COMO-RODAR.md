@@ -86,7 +86,7 @@ A loja abre em http://localhost:8000.
 
 1. Abra o Minecraft (qualquer versão do **1.8 até a mais nova**, pirata ou original).
 2. Multiplayer → Adicionar servidor → endereço **`localhost`** (ou o IP do PC na rede).
-3. Na primeira vez: `/registrar senha senha`. Nas próximas: `/logar senha`.
+3. Na primeira vez: `/register senha senha`. Nas próximas: `/login senha`.
 
 ## Comandos de staff mais usados
 

@@ -214,8 +214,13 @@ public final class Hub implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent e) {
         Area a = areaAt(e.getTo());
-        if (a != null && a.id.startsWith("mina-") && (areaAt(e.getFrom()) != a) && !canEnterMine(e.getPlayer(), a.id.substring(5)))
+        if (a == null || areaAt(e.getFrom()) == a) return;
+        if (a.id.startsWith("mina-") && !canEnterMine(e.getPlayer(), a.id.substring(5))) e.setCancelled(true);
+        // Loja VIP: só VIP (qualquer nível) ou staff
+        if (a.id.equals("loja-vip") && Board.vipLevel(e.getPlayer()) < 1 && !Board.isStaff(e.getPlayer())) {
+            e.getPlayer().sendMessage("§cSó VIP entra na Loja VIP. §7/comprarvip");
             e.setCancelled(true);
+        }
     }
 
     @EventHandler(ignoreCancelled = true)

@@ -11,15 +11,17 @@ O servidor aceita clientes do **1.8 até a versão mais nova**.
 | | |
 |---|---|
 | **Spawn** | Coliseu de quartzo com faixas de lâmpada e templo grego no meio (você nasce em cima, entre as placas). 4 portais: MINA, PVP, LOJA e PORTAIS. Ninguém sai do mapa. |
-| **Login** | `/registrar senha senha` e `/logar senha`. Aceita jogador pirata e original. Senha com PBKDF2. Nick duplicado não derruba quem já está online. |
+| **Login** | `/register senha senha` e `/login senha` (os nomes `/registrar` e `/logar` também funcionam). Aceita jogador pirata e original, e quem tem conta original aparece com a skin e o rosto no TAB. Senha com PBKDF2. Nick duplicado não derruba quem já está online. |
 | **Cargos** | Dono / Admin / Mod / VIP Diamante / Ouro / Prata / Bronze / Membro, com prefixo no TAB, em cima do nick e no chat. `/rank <nick> <cargo>`. |
 | **Proteção** | Jogador comum não quebra, não coloca e não abre menu no spawn nem nas minas (só staff). Comandos vanilla ficam escondidos e bloqueados. |
 | **Minas** | Mundo separado (`minas`) com Principal, Madeira, Lápis (só lápis, pede rank), PvP (todos os minérios, PvP ligado) e VIP (VIP Prata ou maior). Resetam a cada 10 min. |
 | **Rankup** | `/rankup` e `/ranks`: Pedra → Carvão → Ferro → Ouro → Lápis → Diamante → Esmeralda. |
 | **Loja** | Placas AdminShop (ChestShop) com o item flutuando em cima da laje. Botão direito compra e esquerdo vende, com venda proporcional. Moeda: Dollars. |
-| **Armas especiais** | Machado do Raio (chance de raio por hit), Espada de Flechas (segura o botão direito para rajada, depois recarrega), Espada Platina e Espada Terremoto (quem está a 3 blocos voa +100 blocos). |
+| **Armas especiais** | Machado do Raio (chance de raio por hit, sem cooldown), Espada de Flechas (segura o botão direito para soltar 32 flechas, depois recarrega 20 s), Espada Platina, Espada Terremoto (onda 5×5 que anda 20 blocos e joga para o lado quem pega) e Espada Anti-Magia (netherite). Funcionam em qualquer lugar, mas só dão dano onde tem PvP. |
+| **Loja VIP** | Sala amarela onde só VIP entra, com picaretas, espadas, arco e armaduras encantados até VII. |
+| **Clans** | `/clan create|invite|accept|leave|kick|disband|list|info|chat`: tag no chat, sem dano entre membros e ranking por KDR. |
 | **Plots** | Estilo PlotMe: `/plot claim`, `/p h`, `/plot add <nick>`, `/plot remove <nick>`, `/plot delete`. VIP tem `/fly` (Bronze+) e WorldEdit (Ouro+) só dentro da plot dele. |
-| **Outros** | `/kit pvp`, sopa que cura, combat log, kill feed, killstreak, `/tpa`, `/sethome`, `/home`, `/tell`, `/r`, `/warps`, HUD lateral alternando Top 5 de money e Stats. |
+| **Outros** | `/kit pvp`, sopa que cura, combat log, kill feed, killstreak, `/tpa`, `/sethome`, `/home`, `/tell`, `/r`, `/pay`, `/warps`, HUD lateral alternando Top 5 de money e Stats. |
 | **VIPs** | Bronze, Prata, Ouro e Diamante, todos de 30 dias (não existe permanente). `/darvip <nick> <tipo> [dias]` para Dono/Admin. |
 | **Staff** | `/ban`, `/tempban <nick> <30m/2h/7d>`, `/banip`, `/unban`, `/unbanip`, `/kick`, `/mute`, `/unmute`. |
 | **MySQL** | Log de tudo na tabela `se7e_logs`: entrada, chat, comandos (senha nunca), mortes, blocos, loja, pagamentos, punições, rankup e VIP. |

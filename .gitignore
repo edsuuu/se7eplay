@@ -5,3 +5,4 @@
 !/server/restart.sh
 /plugin/out/
 .DS_Store
+!/server/server-icon.png
