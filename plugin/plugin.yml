@@ -1,0 +1,48 @@
+name: Se7ePlay
+version: '2.0'
+main: se7e.Se7ePlay
+api-version: '26.1'
+softdepend: [WorldEdit]
+description: FullPvP estilo Se7ePlay - login, PvP antigo, money, loja, minas, plots, portais e armas especiais
+# comandos sem "permission" são os únicos que jogador comum vê e usa (nada de comando vanilla)
+commands:
+  register: {aliases: [registrar, reg]}
+  login: {aliases: [logar, l]}
+  money: {aliases: [saldo, coins, dinheiro]}
+  pay: {aliases: [pagar]}
+  kit: {}
+  comandos: {aliases: [commands, ajuda, help]}
+  comprarvip: {aliases: [vip]}
+  spawn: {}
+  warp: {}
+  warps: {}
+  plot: {aliases: [p, plotme]}
+  fly: {}
+  rankup: {aliases: [upar]}
+  ranks: {}
+  tell: {aliases: [msg, w, m]}
+  reply: {aliases: [r, responder]}
+  tpa: {}
+  tpaccept: {aliases: [tpaceitar]}
+  sethome: {}
+  home: {aliases: [casa]}
+  delhome: {}
+  resetpassword: {aliases: [resetsenha], permission: se7e.admin}
+  eco: {permission: se7e.admin}
+  rank: {aliases: [cargo], permission: se7e.admin}
+  setspawn: {permission: se7e.admin}
+  setwarp: {permission: se7e.admin}
+  delwarp: {permission: se7e.admin}
+  weapon: {aliases: [arma], permission: se7e.admin}
+  se7e: {permission: se7e.admin}
+  kick: {permission: se7e.staff}
+  ban: {permission: se7e.staff}
+  tempban: {permission: se7e.staff}
+  banip: {aliases: [ban-ip], permission: se7e.staff}
+  unban: {aliases: [pardon, desbanir], permission: se7e.staff}
+  unbanip: {aliases: [pardon-ip], permission: se7e.staff}
+  mute: {aliases: [mutar], permission: se7e.staff}
+  unmute: {aliases: [desmutar], permission: se7e.staff}
+permissions:
+  se7e.admin: {default: op}
+  se7e.staff: {default: op}

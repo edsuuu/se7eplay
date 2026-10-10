@@ -1,0 +1,684 @@
+package se7e;
+
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.*;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.SignChangeEvent;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import java.io.File;
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public final class Se7ePlay extends JavaPlugin implements Listener {
+    static Se7ePlay plugin;
+    final Set<UUID> loggedIn = ConcurrentHashMap.newKeySet(); // lido também pela thread assíncrona do chat
+    final Map<UUID, Integer> wrongPasswords = new HashMap<>();
+    final Map<UUID, Long> lastCombat = new HashMap<>();  // combat tag: quem deslogar em combate morre
+    final Map<UUID, Integer> killStreak = new HashMap<>();
+    final Map<UUID, Long> lastKit = new HashMap<>();
+    final Map<UUID, UUID> lastMessage = new HashMap<>(); // /r responde para quem mandou por último
+    final Map<UUID, UUID> tpaRequests = new HashMap<>();  // alvo -> quem pediu
+    final Set<String> publicCommands = new HashSet<>();   // únicos comandos que jogador comum vê e usa
+    YamlConfiguration data;
+    File dataFile;
+
+    @Override
+    public void onEnable() {
+        plugin = this;
+        saveDefaultConfig();
+        getConfig().options().copyDefaults(true); // config antigo ganha as chaves novas sem perder o que foi editado
+        saveConfig();
+        Hub.createWorlds(); // antes do data.yml, que tem warps nesses mundos
+        dataFile = new File(getDataFolder(), "data.yml");
+        data = YamlConfiguration.loadConfiguration(dataFile);
+        Bukkit.removeRecipe(NamespacedKey.minecraft("shield")); // escudo não existia no 1.5.2
+        getDescription().getCommands().forEach((name, info) -> {
+            if (info.get("permission") != null) return;
+            publicCommands.add(name);
+            if (info.get("aliases") instanceof List<?> aliases) aliases.forEach(x -> publicCommands.add(String.valueOf(x)));
+        });
+        getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new Weapons(), this);
+        Hub.start();
+        Board.start();
+        Database.start();
+        if (Bukkit.getPluginManager().isPluginEnabled("WorldEdit")) WorldEditHook.register();
+        for (Player p : Bukkit.getOnlinePlayers()) onJoin(p); // caso de restart com gente online
+    }
+
+    void save() {
+        // ponytail: save síncrono a cada mudança; trocar por save periódico se o servidor crescer
+        try { data.save(dataFile); } catch (IOException e) { getLogger().severe("Falha ao salvar data.yml: " + e); }
+    }
+
+    static String color(String s) { return s.replace('&', '§'); }
+    static String msg(String key) { return color(plugin.getConfig().getString("messages." + key, key)); }
+
+    /** "diamond sword" -> "Diamond Sword" (nas placas e mensagens tudo começa com maiúscula). */
+    static String titleCase(String s) {
+        StringBuilder b = new StringBuilder();
+        for (String w : s.trim().split("\\s+"))
+            if (!w.isEmpty()) b.append(b.isEmpty() ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1).toLowerCase());
+        return b.toString();
+    }
+
+    // ===================== LOGIN =====================
+    // Servidor pirata e original (online-mode=false): sem logar ninguém faz nada.
+    // Com online-mode=true o login é pulado (a Mojang já autentica).
+
+    boolean isLoggedIn(Player p) { return loggedIn.contains(p.getUniqueId()); }
+
+    @EventHandler
+    public void onPreLogin(AsyncPlayerPreLoginEvent e) {
+        // impede derrubar quem já está online entrando com o mesmo nick
+        for (Player p : Bukkit.getOnlinePlayers())
+            if (p.getName().equalsIgnoreCase(e.getName()))
+                e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, "§cJá tem alguém online com esse nick!");
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        e.setJoinMessage(null);
+        onJoin(e.getPlayer());
+    }
+
+    void onJoin(Player p) {
+        p.getAttribute(Attribute.ATTACK_SPEED).setBaseValue(1024); // PvP 1.5.2: sem cooldown de ataque
+        Board.apply(p);
+        Board.refreshAll();
+        if (Bukkit.getOnlineMode()) { loggedIn.add(p.getUniqueId()); welcome(p); return; }
+        loggedIn.remove(p.getUniqueId());
+        p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * 60, 1, false, false));
+        p.sendMessage(data.contains(passwordKey(p)) ? msg("login") : msg("register"));
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline() && !isLoggedIn(p)) p.kickPlayer("§cVocê demorou demais para logar.");
+        }, 20 * 60);
+    }
+
+    void welcome(Player p) {
+        p.removePotionEffect(PotionEffectType.BLINDNESS);
+        Location spawn = warp("spawn");
+        // primeira vez, ou parado fora do mapa (ex.: mapa reconstruído): vai pro spawn
+        boolean lost = Hub.isProtected(p.getWorld()) && !Hub.areas.isEmpty() && Hub.areaAt(p.getLocation()) == null && !Board.isStaff(p);
+        if (spawn != null && (!p.hasPlayedBefore() || lost)) p.teleport(spawn);
+        for (String line : getConfig().getStringList("welcome")) p.sendMessage(color(line.replace("{nick}", p.getName())));
+        Bukkit.broadcastMessage(msg("joined").replace("{nick}", p.getName()));
+        if (!data.contains("balance." + p.getUniqueId())) setBalance(p.getUniqueId(), getConfig().getDouble("starting-balance"));
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Player p = e.getPlayer();
+        e.setQuitMessage(isLoggedIn(p) ? msg("left").replace("{nick}", p.getName()) : null);
+        if (inCombat(p)) { // deslogou em combate: morre e dropa tudo
+            p.setHealth(0);
+            Bukkit.broadcastMessage("§c" + p.getName() + " deslogou em combate!");
+        }
+        lastCombat.remove(p.getUniqueId());
+        loggedIn.remove(p.getUniqueId());
+        wrongPasswords.remove(p.getUniqueId());
+        Board.quit(p);
+    }
+
+    static String passwordKey(Player p) { return "passwords." + p.getName().toLowerCase(); }
+
+    static String hash(String password, byte[] salt) {
+        try {
+            byte[] h = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(new PBEKeySpec(password.toCharArray(), salt, 20000, 256)).getEncoded();
+            return Base64.getEncoder().encodeToString(salt) + "$" + Base64.getEncoder().encodeToString(h);
+        } catch (Exception ex) { throw new IllegalStateException(ex); }
+    }
+
+    static boolean matches(String password, String stored) {
+        byte[] salt = Base64.getDecoder().decode(stored.split("\\$")[0]);
+        return MessageDigest.isEqual(hash(password, salt).getBytes(), stored.getBytes());
+    }
+
+    boolean cmdRegister(Player p, String[] a) {
+        if (isLoggedIn(p)) { p.sendMessage("§cVocê já está logado."); return true; }
+        if (data.contains(passwordKey(p))) { p.sendMessage(msg("login")); return true; }
+        if (a.length < 2 || !a[0].equals(a[1])) { p.sendMessage("§cUse: /registrar <senha> <senha>"); return true; }
+        if (a[0].length() < 4 || a[0].length() > 32) { p.sendMessage("§cA senha precisa ter de 4 a 32 caracteres."); return true; }
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        data.set(passwordKey(p), hash(a[0], salt));
+        save();
+        loggedIn.add(p.getUniqueId());
+        p.sendMessage("§aRegistrado com sucesso! Não esqueça sua senha.");
+        Database.log("register", p, null);
+        welcome(p);
+        return true;
+    }
+
+    boolean cmdLogin(Player p, String[] a) {
+        String stored = data.getString(passwordKey(p));
+        if (isLoggedIn(p)) { p.sendMessage("§cVocê já está logado."); return true; }
+        if (stored == null) { p.sendMessage(msg("register")); return true; }
+        if (a.length < 1) { p.sendMessage("§cUse: /logar <senha>"); return true; }
+        if (!matches(a[0], stored)) {
+            int n = wrongPasswords.merge(p.getUniqueId(), 1, Integer::sum);
+            Database.log("login_fail", p, "tentativa " + n);
+            if (n >= 3) p.kickPlayer("§cSenha errada 3 vezes.");
+            else p.sendMessage("§cSenha incorreta! (" + n + "/3)");
+            return true;
+        }
+        wrongPasswords.remove(p.getUniqueId());
+        loggedIn.add(p.getUniqueId());
+        p.sendMessage("§aLogado com sucesso!");
+        Database.log("login", p, null);
+        welcome(p);
+        return true;
+    }
+
+    // Antes de logar: não anda, não fala, não usa comando, não mexe em nada, não toma nem dá dano.
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onMove(PlayerMoveEvent e) { if (!isLoggedIn(e.getPlayer()) && e.hasChangedPosition()) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onChat(AsyncPlayerChatEvent e) {
+        Player p = e.getPlayer();
+        if (!isLoggedIn(p)) { e.setCancelled(true); return; }
+        if (Punish.isMuted(p)) { e.setCancelled(true); p.sendMessage("§cVocê está mutado."); return; }
+        String prefix = Board.prefix(p);
+        e.setFormat("§a[G] " + Board.rankupName(Board.rankupIndex(p)) + " " + prefix + Board.nameColor(prefix) + "%1$s§7: §f%2$s");
+    }
+
+    /** Jogador comum só usa os comandos do servidor (nada de comando vanilla). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommand(PlayerCommandPreprocessEvent e) {
+        Player p = e.getPlayer();
+        String cmd = e.getMessage().substring(1).split(" ")[0].toLowerCase();
+        if (!isLoggedIn(p)) {
+            if (!List.of("logar", "login", "l", "registrar", "register", "reg").contains(cmd)) e.setCancelled(true);
+            return;
+        }
+        if (Board.isStaff(p) || p.hasPermission("se7e.admin") || publicCommands.contains(cmd)) return;
+        e.setCancelled(true);
+        p.sendMessage("§cComando desconhecido. Digite /comandos");
+    }
+
+    @EventHandler
+    public void onTabCommands(PlayerCommandSendEvent e) {
+        if (!Board.isStaff(e.getPlayer()) && !e.getPlayer().hasPermission("se7e.admin"))
+            e.getCommands().removeIf(c -> !publicCommands.contains(c));
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInteract(PlayerInteractEvent e) { if (!isLoggedIn(e.getPlayer())) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDrop(PlayerDropItemEvent e) { if (!isLoggedIn(e.getPlayer())) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPickup(EntityPickupItemEvent e) { if (e.getEntity() instanceof Player p && !isLoggedIn(p)) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInventoryClick(InventoryClickEvent e) { if (e.getWhoClicked() instanceof Player p && !isLoggedIn(p)) e.setCancelled(true); }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDamage(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player p && !isLoggedIn(p)) { e.setCancelled(true); return; }
+        if (e.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) e.setCancelled(true); // sem sweep (1.5.2)
+        if (e.getEntity() instanceof Player p && e.getCause() == EntityDamageEvent.DamageCause.FALL && isSafe(p.getLocation())) e.setCancelled(true);
+    }
+
+    // ===================== PVP 1.5.2 =====================
+
+    static Player attacker(Entity damager) {
+        if (damager instanceof Player p) return p;
+        if (damager instanceof Projectile pr && pr.getShooter() instanceof Player p) return p;
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onPvp(EntityDamageByEntityEvent e) {
+        Player a = attacker(e.getDamager());
+        if (a == null) return;
+        if (!isLoggedIn(a)) { e.setCancelled(true); return; }
+        if (e.getEntity() instanceof Player v && (isSafe(v.getLocation()) || isSafe(a.getLocation()))) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCombatTag(EntityDamageByEntityEvent e) {
+        Player a = attacker(e.getDamager());
+        if (a == null || !(e.getEntity() instanceof Player v) || a == v) return;
+        long now = System.currentTimeMillis();
+        lastCombat.put(a.getUniqueId(), now);
+        lastCombat.put(v.getUniqueId(), now);
+    }
+
+    boolean inCombat(Player p) {
+        return System.currentTimeMillis() - lastCombat.getOrDefault(p.getUniqueId(), 0L) < getConfig().getInt("combat-tag-seconds") * 1000L;
+    }
+
+    @EventHandler
+    public void onShield(PlayerInteractEvent e) {
+        if (e.getItem() != null && e.getItem().getType() == Material.SHIELD) e.setUseItemInHand(Event.Result.DENY);
+    }
+
+    @EventHandler
+    public void onTotem(EntityResurrectEvent e) { e.setCancelled(true); } // totem também não existia
+
+    // Sopa: botão direito cura na hora (plugin de sopa do Se7ePlay)
+    @EventHandler
+    public void onSoup(PlayerInteractEvent e) {
+        Player p = e.getPlayer();
+        if (e.getItem() == null || e.getItem().getType() != Material.MUSHROOM_STEW || !e.getAction().isRightClick()) return;
+        double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
+        if (p.getHealth() >= max) return;
+        e.setCancelled(true);
+        p.setHealth(Math.min(max, p.getHealth() + 7));
+        e.getItem().setType(Material.BOWL);
+    }
+
+    boolean isSafe(Location l) { return Hub.isSafe(l); }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        Player victim = e.getEntity(), killer = victim.getKiller();
+        lastCombat.remove(victim.getUniqueId());
+        data.set("stats." + victim.getUniqueId() + ".deaths", data.getInt("stats." + victim.getUniqueId() + ".deaths") + 1);
+        int lostStreak = Optional.ofNullable(killStreak.remove(victim.getUniqueId())).orElse(0);
+        if (killer == null || killer == victim) { save(); return; }
+        data.set("stats." + killer.getUniqueId() + ".kills", data.getInt("stats." + killer.getUniqueId() + ".kills") + 1);
+        // "<killer> using <arma> Matou <vítima>", igual ao kill feed do Se7ePlay
+        e.setDeathMessage("§c" + killer.getName() + " §7using §c" + displayName(killer.getInventory().getItemInMainHand()) + " §9Matou §a" + victim.getName());
+        if (lostStreak >= 5) Bukkit.broadcastMessage("§6" + killer.getName() + " acabou com o killstreak de " + lostStreak + " do " + victim.getName() + "!");
+        int streak = killStreak.merge(killer.getUniqueId(), 1, Integer::sum);
+        if (streak % 5 == 0) Bukkit.broadcastMessage("§6" + killer.getName() + " está com killstreak de " + streak + "!");
+        double reward = getConfig().getDouble("kill-reward");
+        addBalance(killer.getUniqueId(), reward);
+        killer.sendMessage("§aVocê matou §f" + victim.getName() + " §ae ganhou §f" + money(reward));
+    }
+
+    /** Morreu: volta pro spawn (em cima do templo, no meio das placas), a não ser que tenha cama. */
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        Location spawn = warp("spawn");
+        if (spawn != null && !e.isBedSpawn() && !e.isAnchorSpawn()) e.setRespawnLocation(spawn);
+    }
+
+    @EventHandler
+    public void onHunger(FoodLevelChangeEvent e) { if (isSafe(e.getEntity().getLocation())) e.setCancelled(true); }
+
+    // ===================== /fly: VIP só dentro da própria plot =====================
+
+    boolean cmdFly(Player p) {
+        boolean vip = Board.rank(p).equals("vip");
+        if (!Board.isStaff(p)) {
+            if (!vip) { p.sendMessage("§cO /fly é só para VIPs."); return true; }
+            if (!p.getWorld().getName().equals(Plots.WORLD) || !Plots.canUse(p, p.getLocation())) { p.sendMessage("§cVIP só pode voar dentro da sua plot."); return true; }
+        }
+        p.setAllowFlight(!p.getAllowFlight());
+        if (!p.getAllowFlight()) p.setFlying(false);
+        p.sendMessage(p.getAllowFlight() ? "§aFly ativado." : "§cFly desativado.");
+        Database.log("fly", p, String.valueOf(p.getAllowFlight()));
+        return true;
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFlyLeavePlot(PlayerMoveEvent e) {
+        Player p = e.getPlayer();
+        if (!e.hasChangedBlock() || !p.getAllowFlight() || Board.isStaff(p) || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        if (p.getWorld().getName().equals(Plots.WORLD) && Plots.canUse(p, e.getTo())) return;
+        p.setFlying(false);
+        p.setAllowFlight(false);
+        p.sendMessage("§cVocê saiu da sua plot, o fly foi desativado.");
+    }
+
+    // ===================== MONEY =====================
+
+    double balance(UUID u) { return data.getDouble("balance." + u); }
+    void setBalance(UUID u, double v) { data.set("balance." + u, Math.max(0, v)); save(); }
+    void addBalance(UUID u, double v) { setBalance(u, balance(u) + v); }
+    static String money(double v) { return String.format(Locale.ROOT, "%,.2f %s", v, plugin.getConfig().getString("currency-name")); }
+
+    /** Valor positivo digitado pelo jogador, ou -1 se inválido. */
+    static double parseAmount(String s) {
+        try { double v = Double.parseDouble(s.replace(",", ".")); return v > 0 && Double.isFinite(v) ? v : -1; }
+        catch (NumberFormatException ex) { return -1; }
+    }
+
+    boolean cmdMoney(CommandSender s, String[] a) {
+        if (a.length > 0 && a[0].equalsIgnoreCase("top")) {
+            var section = data.getConfigurationSection("balance");
+            if (section == null) return true;
+            s.sendMessage("§6===== §eTop Money §6=====");
+            int[] rank = {1};
+            section.getKeys(false).stream()
+                    .sorted((x, y) -> Double.compare(section.getDouble(y), section.getDouble(x))).limit(10)
+                    .forEach(k -> s.sendMessage("§e" + rank[0]++ + ". §f" + Bukkit.getOfflinePlayer(UUID.fromString(k)).getName() + " §7- §a" + money(section.getDouble(k))));
+            return true;
+        }
+        OfflinePlayer target = a.length > 0 ? Bukkit.getOfflinePlayer(a[0]) : (s instanceof Player p ? p : null);
+        if (target == null) return false;
+        s.sendMessage("§eMoney de §f" + target.getName() + "§e: §a" + money(balance(target.getUniqueId())));
+        return true;
+    }
+
+    boolean cmdPay(Player p, String[] a) {
+        if (a.length < 2) { p.sendMessage("§cUse: /pagar <nick> <valor>"); return true; }
+        Player target = Bukkit.getPlayerExact(a[0]);
+        double v = parseAmount(a[1]);
+        if (target == null || target == p) { p.sendMessage("§cJogador não encontrado."); return true; }
+        if (v <= 0) { p.sendMessage("§cValor inválido."); return true; }
+        if (balance(p.getUniqueId()) < v) { p.sendMessage("§cVocê não tem money suficiente."); return true; }
+        addBalance(p.getUniqueId(), -v);
+        addBalance(target.getUniqueId(), v);
+        p.sendMessage("§aVocê pagou §f" + money(v) + " §apara §f" + target.getName());
+        Database.log("pay", p, "para=" + target.getName() + " valor=" + v);
+        target.sendMessage("§aVocê recebeu §f" + money(v) + " §ade §f" + p.getName());
+        return true;
+    }
+
+    boolean cmdEco(CommandSender s, String[] a) {
+        if (a.length < 3) { s.sendMessage("§cUse: /eco <give|take|set> <nick> <valor>"); return true; }
+        UUID u = Bukkit.getOfflinePlayer(a[1]).getUniqueId();
+        double v = a[0].equalsIgnoreCase("set") && a[2].equals("0") ? 0 : parseAmount(a[2]);
+        if (v < 0) { s.sendMessage("§cValor inválido."); return true; }
+        switch (a[0].toLowerCase()) {
+            case "give" -> addBalance(u, v);
+            case "take" -> addBalance(u, -v);
+            case "set" -> setBalance(u, v);
+            default -> { return false; }
+        }
+        s.sendMessage("§aMoney de " + a[1] + " agora é " + money(balance(u)));
+        Database.log("eco", s.getName(), null, null, a[0] + " " + a[1] + " " + v);
+        return true;
+    }
+
+    // ===================== LOJA (placas estilo ChestShop, igual ao Se7ePlay) =====================
+    // Linha 1: AdminShop   Linha 2: quantidade   Linha 3: B 640:S 100 (ou B FREE)   Linha 4: item (ex: Diamond Axe ou Terremoto)
+    // Botão direito compra (B), botão esquerdo vende (S). Venda proporcional como no ChestShop.
+
+    static final Pattern BUY = Pattern.compile("B\\s*(FREE|\\d+(?:[.,]\\d+)?)", Pattern.CASE_INSENSITIVE);
+    static final Pattern SELL = Pattern.compile("S\\s*(FREE|\\d+(?:[.,]\\d+)?)", Pattern.CASE_INSENSITIVE);
+
+    static boolean isShopHeader(String line) { return ChatColor.stripColor(line).replace(" ", "").equalsIgnoreCase("AdminShop"); }
+
+    @EventHandler
+    public void onSignCreate(SignChangeEvent e) {
+        if (!isShopHeader(e.getLine(0))) return;
+        if (!e.getPlayer().hasPermission("se7e.admin")) { e.setCancelled(true); return; }
+        if (shopItem(e.getLine(3), 1) == null) { e.getPlayer().sendMessage("§cItem inválido na linha 4."); return; }
+        e.setLine(0, "AdminShop");
+        e.setLine(3, titleCase(e.getLine(3)));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onSignUse(PlayerInteractEvent e) {
+        if (e.getClickedBlock() == null || e.getHand() != EquipmentSlot.HAND || !isLoggedIn(e.getPlayer())) return;
+        if (!(e.getClickedBlock().getState() instanceof Sign sign)) return;
+        var side = sign.getSide(Side.FRONT);
+        if (!isShopHeader(side.getLine(0))) return;
+        Player p = e.getPlayer();
+        if (e.getAction() == Action.LEFT_CLICK_BLOCK && p.isSneaking() && Board.isStaff(p)) return; // staff quebra agachado
+        e.setCancelled(true); // também impede abrir o editor de placa
+        int amount;
+        try { amount = Integer.parseInt(side.getLine(1).trim()); } catch (NumberFormatException ex) { return; }
+        ItemStack item = shopItem(side.getLine(3), amount);
+        if (item == null || amount <= 0) return;
+        boolean buying = e.getAction() == Action.RIGHT_CLICK_BLOCK;
+        Matcher m = (buying ? BUY : SELL).matcher(side.getLine(2));
+        if (!m.find()) { p.sendMessage(buying ? "§cVocê não pode comprar aqui!" : "§cVocê não pode vender aqui!"); return; }
+        double price = m.group(1).equalsIgnoreCase("FREE") ? 0 : parseAmount(m.group(1));
+        if (price < 0) return;
+        if (buying) {
+            if (balance(p.getUniqueId()) < price) { p.sendMessage("§cVocê precisa de " + money(price) + " para comprar isso."); return; }
+            addBalance(p.getUniqueId(), -price);
+            // inventário cheio: o que sobrar cai no chão, ninguém perde item
+            p.getInventory().addItem(item).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+            p.sendMessage("§a[Se7ePlay] §fvocê comprou " + amount + " " + displayName(item) + " de Admin Shop por " + money(price) + ".");
+            Database.log("shop_buy", p, amount + "x " + ChatColor.stripColor(displayName(item)) + " por " + price);
+        } else {
+            int have = 0;
+            for (ItemStack s : p.getInventory().getStorageContents()) if (s != null && s.isSimilar(item)) have += s.getAmount();
+            int sold = Math.min(have, amount);
+            if (Weapons.id(item) != null || sold == 0) { p.sendMessage("§cVocê não tem itens suficientes para vender!"); return; }
+            item.setAmount(sold);
+            p.getInventory().removeItem(item);
+            double paid = price * sold / amount;
+            addBalance(p.getUniqueId(), paid);
+            p.sendMessage("§a[Se7ePlay] §fvocê vendeu " + sold + " " + displayName(item) + " para Admin Shop por " + money(paid) + ".");
+            Database.log("shop_sell", p, sold + "x " + displayName(item) + " por " + paid);
+        }
+    }
+
+    /** Item da placa: arma especial (Raio, Flechas...) ou nome de Material, aceitando abreviação ("Diamond Chestpl"). */
+    static ItemStack shopItem(String name, int amount) {
+        ItemStack weapon = Weapons.create(name.trim().toLowerCase());
+        if (weapon != null) return weapon;
+        Material m = Material.matchMaterial(name.trim());
+        if (m == null) {
+            String prefix = name.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+            m = prefix.isEmpty() ? null : Arrays.stream(Material.values())
+                    .filter(x -> !x.isLegacy() && x.isItem() && x.name().startsWith(prefix)).findFirst().orElse(null);
+        }
+        return m == null || !m.isItem() ? null : new ItemStack(m, Math.max(1, amount));
+    }
+
+    static String displayName(ItemStack it) {
+        if (it == null || it.getType().isAir()) return "a mão";
+        return it.hasItemMeta() && it.getItemMeta().hasDisplayName() ? it.getItemMeta().getDisplayName() : titleCase(it.getType().name().replace('_', ' '));
+    }
+
+    // ===================== KIT PVP =====================
+    // "/kit pvp" do Se7ePlay: capacete e calça de malha, peitoral e bota de ouro, espada de ferro, 5 maçãs, arco e flechas.
+    boolean cmdKit(Player p) {
+        long left = lastKit.getOrDefault(p.getUniqueId(), 0L) + getConfig().getInt("kit-cooldown-minutes") * 60_000L - System.currentTimeMillis();
+        if (left > 0 && !Board.isStaff(p)) { p.sendMessage("§cAguarde " + (left / 60_000 + 1) + " min para pegar o kit de novo."); return true; }
+        lastKit.put(p.getUniqueId(), System.currentTimeMillis());
+        List<ItemStack> kit = new ArrayList<>();
+        for (Material m : List.of(Material.CHAINMAIL_HELMET, Material.GOLDEN_CHESTPLATE, Material.CHAINMAIL_LEGGINGS, Material.GOLDEN_BOOTS, Material.IRON_SWORD, Material.BOW))
+            kit.add(new ItemStack(m));
+        kit.addAll(List.of(new ItemStack(Material.GOLDEN_APPLE, 5), new ItemStack(Material.ARROW, 32), new ItemStack(Material.MUSHROOM_STEW, 8)));
+        kit.forEach(it -> p.getInventory().addItem(it).values().forEach(left2 -> p.getWorld().dropItem(p.getLocation(), left2)));
+        p.sendMessage("§aGiving kit pvp.");
+        Database.log("kit", p, "pvp");
+        return true;
+    }
+
+    // ===================== WARPS / SPAWN / TELEPORTES =====================
+
+    Location warp(String name) { return data.getLocation("warps." + name.toLowerCase()); }
+
+    void setWarp(String name, Location l) { data.set("warps." + name.toLowerCase(), l); save(); }
+
+    /** Portais: na hora. */
+    void teleportNow(Player p, String name) {
+        Location l = warp(name);
+        if (l == null) { p.sendMessage("§cThis gate does not lead anywhere."); return; }
+        p.teleport(l);
+    }
+
+    /** /spawn, /warp, /home, /tpa: 3 segundos parado e fora de combate (como no Essentials). */
+    void teleportDelayed(Player p, Location to, String label) {
+        if (to == null) { p.sendMessage("§cDestino não existe."); return; }
+        if (inCombat(p)) { p.sendMessage("§cVocê está em combate! Aguarde para teleportar."); return; }
+        if (Board.isStaff(p)) { p.teleport(to); return; }
+        p.sendMessage("§6O teleporte vai começar em 3 segundos. Não se mexa.");
+        Location start = p.getLocation();
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!p.isOnline()) return;
+            if (!p.getWorld().equals(start.getWorld()) || p.getLocation().distanceSquared(start) > 0.5) { p.sendMessage("§cTeleporte cancelado: você se mexeu."); return; }
+            if (inCombat(p)) { p.sendMessage("§cTeleporte cancelado: você entrou em combate."); return; }
+            if (p.teleport(to)) p.sendMessage("§6Teleportando para §f" + label + "§6...");
+        }, 60);
+    }
+
+    // ===================== /tell, /tpa, /home =====================
+
+    boolean cmdTell(Player p, String target, String[] words) {
+        Player t = target == null ? null : Bukkit.getPlayerExact(target);
+        if (t == null || !isLoggedIn(t)) { p.sendMessage("§cJogador não encontrado."); return true; }
+        if (words.length == 0) { p.sendMessage("§cDigite a mensagem."); return true; }
+        String text = String.join(" ", words);
+        p.sendMessage("§7[Eu -> " + t.getName() + "] §f" + text);
+        t.sendMessage("§7[" + p.getName() + " -> Eu] §f" + text);
+        lastMessage.put(t.getUniqueId(), p.getUniqueId());
+        lastMessage.put(p.getUniqueId(), t.getUniqueId());
+        return true;
+    }
+
+    boolean cmdTpa(Player p, String[] a) {
+        Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
+        if (t == null || t == p) { p.sendMessage("§cUse: /tpa <nick>"); return true; }
+        tpaRequests.put(t.getUniqueId(), p.getUniqueId());
+        p.sendMessage("§6Pedido de teleporte enviado para §f" + t.getName() + "§6.");
+        t.sendMessage("§f" + p.getName() + " §6quer se teleportar até você. §a/tpaceitar §6para aceitar.");
+        Bukkit.getScheduler().runTaskLater(this, () -> tpaRequests.remove(t.getUniqueId(), p.getUniqueId()), 20 * 60);
+        return true;
+    }
+
+    boolean cmdTpAccept(Player p) {
+        UUID from = tpaRequests.remove(p.getUniqueId());
+        Player r = from == null ? null : Bukkit.getPlayer(from);
+        if (r == null) { p.sendMessage("§cVocê não tem pedidos de teleporte."); return true; }
+        p.sendMessage("§aPedido aceito.");
+        teleportDelayed(r, p.getLocation(), p.getName());
+        return true;
+    }
+
+    /** Casa só no Mundo Livre e nas plots (o resto do mapa é protegido). */
+    boolean cmdSetHome(Player p, String[] a) {
+        String w = p.getWorld().getName();
+        if (!w.equals(Hub.FREE_WORLD) && !w.equals(Plots.WORLD)) { p.sendMessage("§cSó dá para marcar casa no Mundo Livre ou na sua plot."); return true; }
+        String name = a.length > 0 ? a[0].toLowerCase() : "casa";
+        var homes = data.getConfigurationSection("homes." + p.getUniqueId());
+        int max = getConfig().getInt("homes-per-player." + Board.rank(p), 3);
+        if (homes != null && !homes.contains(name) && homes.getKeys(false).size() >= max && !Board.isStaff(p)) { p.sendMessage("§cVocê já tem " + max + " casas. Use /delhome <nome>"); return true; }
+        data.set("homes." + p.getUniqueId() + "." + name, p.getLocation());
+        save();
+        p.sendMessage("§aCasa §f" + name + " §amarcada.");
+        return true;
+    }
+
+    boolean cmdHome(Player p, String[] a) {
+        var homes = data.getConfigurationSection("homes." + p.getUniqueId());
+        if (homes == null || homes.getKeys(false).isEmpty()) { p.sendMessage("§cVocê não tem casa. Use /sethome <nome>"); return true; }
+        if (a.length == 0 && homes.getKeys(false).size() > 1 || a.length > 0 && a[0].equalsIgnoreCase("list")) {
+            p.sendMessage("§eCasas: §f" + String.join(", ", homes.getKeys(false)));
+            return true;
+        }
+        String name = a.length > 0 ? a[0].toLowerCase() : homes.getKeys(false).iterator().next();
+        teleportDelayed(p, homes.getLocation(name), name);
+        return true;
+    }
+
+    // ===================== COMANDOS =====================
+
+    @Override
+    public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
+        String name = c.getName();
+        switch (name) {
+            case "money": return cmdMoney(s, a);
+            case "eco": return cmdEco(s, a);
+            case "weapon": return Weapons.command(s, a);
+            case "se7e": return Hub.command(s, a);
+            case "kick", "ban", "tempban", "banip", "unban", "unbanip", "mute", "unmute": return Punish.command(s, name, a);
+            case "comandos":
+                for (String line : getConfig().getStringList("commands-help")) s.sendMessage(color(line));
+                return true;
+            case "comprarvip":
+                for (String line : getConfig().getStringList("vip-info")) s.sendMessage(color(line));
+                return true;
+            case "resetpassword":
+                if (a.length < 1) return false;
+                data.set("passwords." + a[0].toLowerCase(), null);
+                save();
+                s.sendMessage("§aSenha de " + a[0] + " apagada. Ele vai precisar /registrar de novo.");
+                return true;
+            case "rank":
+                if (a.length < 2 || !Board.ranks().contains(a[1].toLowerCase())) {
+                    s.sendMessage("§cUse: /rank <nick> <" + String.join("|", Board.ranks().getKeys(false)) + ">");
+                    return true;
+                }
+                OfflinePlayer target = Bukkit.getOfflinePlayer(a[0]);
+                data.set("vip-expire." + target.getUniqueId(), null); // cargo dado na mão não expira
+                Board.setRank(target, a[1].toLowerCase());
+                Database.log("rank", a[0], null, null, a[1].toLowerCase() + " por " + s.getName());
+                s.sendMessage("§a" + a[0] + " agora é " + a[1].toLowerCase() + ".");
+                return true;
+            case "warps":
+                var section = data.getConfigurationSection("warps");
+                s.sendMessage("§eWarps: §f" + (section == null ? "nenhuma" : String.join(", ", section.getKeys(false))));
+                return true;
+        }
+        if (!(s instanceof Player p)) { s.sendMessage("Só jogador."); return true; }
+        switch (name) {
+            case "register": return cmdRegister(p, a);
+            case "login": return cmdLogin(p, a);
+            case "pay": return cmdPay(p, a);
+            case "kit": return cmdKit(p);
+            case "fly": return cmdFly(p);
+            case "rankup": return Board.cmdRankup(p);
+            case "ranks": return Board.cmdRanks(p);
+            case "plot": return Plots.command(p, a);
+            case "tell": return cmdTell(p, a.length > 0 ? a[0] : null, a.length > 1 ? Arrays.copyOfRange(a, 1, a.length) : new String[0]);
+            case "reply": {
+                UUID last = lastMessage.get(p.getUniqueId());
+                Player t = last == null ? null : Bukkit.getPlayer(last);
+                return cmdTell(p, t == null ? null : t.getName(), a);
+            }
+            case "tpa": return cmdTpa(p, a);
+            case "tpaccept": return cmdTpAccept(p);
+            case "sethome": return cmdSetHome(p, a);
+            case "home": return cmdHome(p, a);
+            case "delhome":
+                if (a.length < 1) return false;
+                data.set("homes." + p.getUniqueId() + "." + a[0].toLowerCase(), null);
+                save();
+                p.sendMessage("§aCasa removida.");
+                return true;
+            case "spawn": teleportDelayed(p, warp("spawn"), "spawn"); return true;
+            case "warp":
+                if (a.length < 1) { p.sendMessage("§cUse: /warp <nome>  (veja /warps)"); return true; }
+                if (warp(a[0]) == null) { p.sendMessage("§cWarp não existe. Veja /warps"); return true; }
+                teleportDelayed(p, warp(a[0]), a[0].toLowerCase());
+                return true;
+            case "setspawn":
+                setWarp("spawn", p.getLocation());
+                p.getWorld().setSpawnLocation(p.getLocation());
+                p.sendMessage("§aSpawn definido.");
+                return true;
+            case "setwarp":
+                if (a.length < 1) return false;
+                setWarp(a[0], p.getLocation());
+                p.sendMessage("§aWarp §f" + a[0] + " §adefinida.");
+                return true;
+            case "delwarp":
+                if (a.length < 1) return false;
+                data.set("warps." + a[0].toLowerCase(), null);
+                save();
+                p.sendMessage("§aWarp removida.");
+                return true;
+        }
+        return false;
+    }
+}

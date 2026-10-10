@@ -1,0 +1,138 @@
+# Se7ePlay FullPvP - configuração
+# Cores com & (ex: &a verde, &f branco). Depois de editar: /se7e reload
+
+currency-name: 'Dollars'
+starting-balance: 500
+kill-reward: 50
+combat-tag-seconds: 10     # quem deslogar até X s depois de levar/dar hit morre
+kit-cooldown-minutes: 5
+
+# Cargos: a ordem aqui é a ordem no TAB. staff = passa pela proteção (constrói, quebra, abre menus);
+# admin = usa comandos de admin (/eco, /arma, /se7e...). /rank <nick> <cargo> para mudar.
+ranks:
+  dono: {prefix: '&4&l[Dono] &4', staff: true, admin: true, permissions: [se7e.staff, 'worldedit.*']}
+  admin: {prefix: '&c&l[Admin] &c', staff: true, admin: true, permissions: [se7e.staff, 'worldedit.*']}
+  mod: {prefix: '&b&l[Mod] &b', staff: true, admin: false, permissions: [se7e.staff, 'worldedit.*']}
+  vip: {prefix: '&6&l[VIP] &6', staff: false, admin: false,
+        # WorldEdit (machado de madeira) do VIP só altera blocos dentro da plot dele
+        permissions: [worldedit.wand, 'worldedit.selection.*', 'worldedit.region.*', 'worldedit.clipboard.*', 'worldedit.history.*', 'worldedit.generation.*']}
+  membro: {prefix: '&7[Membro]&7', staff: false, admin: false}
+
+plots-per-player: {membro: 1, vip: 3}
+homes-per-player: {membro: 3, vip: 10}
+
+# Rankup das minas: /rankup compra o próximo
+rankup:
+  - {id: pedra, name: '&7[Pedra]', price: 0}
+  - {id: carvao, name: '&8[Carvao]', price: 5000}
+  - {id: ferro, name: '&f[Ferro]', price: 15000}
+  - {id: ouro, name: '&6[Ouro]', price: 40000}
+  - {id: lapis, name: '&9[Lapis]', price: 80000}
+  - {id: diamante, name: '&b[Diamante]', price: 150000}
+  - {id: esmeralda, name: '&a[Esmeralda]', price: 300000}
+
+mines:
+  reset-minutes: 10
+  # rank = rank mínimo para entrar; vip = só VIP; pvp = PvP ligado dentro; blocks = peso de cada bloco no reset
+  types:
+    principal: {rank: pedra, pvp: false, blocks: {STONE: 30, COAL_ORE: 20, IRON_ORE: 20, REDSTONE_ORE: 15, QUARTZ_BLOCK: 10, GOLD_ORE: 5}}
+    madeira: {rank: pedra, pvp: false, blocks: {OAK_LOG: 34, SPRUCE_LOG: 33, BIRCH_LOG: 33}}
+    lapis: {rank: lapis, pvp: false, blocks: {LAPIS_ORE: 1}}
+    pvp: {rank: pedra, pvp: true, blocks: {STONE: 25, COAL_ORE: 15, IRON_ORE: 15, GOLD_ORE: 10, REDSTONE_ORE: 10, LAPIS_ORE: 10, DIAMOND_ORE: 8, EMERALD_ORE: 7}}
+    vip: {vip: true, pvp: false, blocks: {DIAMOND_ORE: 20, EMERALD_ORE: 20, GOLD_ORE: 20, LAPIS_ORE: 15, REDSTONE_ORE: 10, IRON_ORE: 15}}
+
+# Banco de dados MySQL: log de tudo + pedidos da loja do site (mesmo banco do site Laravel)
+mysql:
+  enabled: true
+  host: 127.0.0.1
+  port: 3306
+  database: se7eplay
+  user: root
+  password: 'root'
+
+# Pacotes VIP: o plugin copia pra tabela se7e_packages e o site (pasta site/) mostra na loja.
+# Quando o site grava o pedido como pago, o servidor entrega o cargo sozinho (days: 0 = permanente).
+store:
+  packages:
+    vip-mensal:
+      name: 'VIP Mensal'
+      price: 10.00
+      rank: vip
+      days: 30
+      perks: ['Tag [VIP] no chat e no TAB', 'Mina VIP: esmeralda, diamante, ouro', '/fly e WorldEdit na sua plot', '3 plots e 10 casas']
+    vip-trimestral:
+      name: 'VIP Trimestral'
+      price: 20.00
+      rank: vip
+      days: 90
+      perks: ['Tudo do VIP Mensal', '90 dias de VIP', 'Sai mais barato por mês']
+    vip-permanente:
+      name: 'VIP Permanente'
+      price: 40.00
+      rank: vip
+      days: 0
+      perks: ['Tudo do VIP', 'Nunca expira', 'Ajuda o servidor a continuar online']
+
+welcome:
+  - '&dSeja Bem-Vindo {nick} ao Se7ePlay!'
+  - '&7/spawn  /warps  /kit pvp  /money  /plot claim  /comandos'
+
+messages:
+  register: '&cPara entrar digite: &f"/registrar senha senha"'
+  login: '&cPara entrar digite: &f"/logar senha"'
+  joined: '&9{nick} Entrou no Jogo!'
+  left: '&9{nick} Saiu do Jogo!'
+
+commands-help:
+  - '&6===== &eComandos Se7ePlay &6====='
+  - '&e/spawn &7- volta pro spawn   &e/warps &7- lista de warps'
+  - '&e/kit pvp &7- kit de PvP   &e/money &7- seu dinheiro   &e/money top'
+  - '&e/rankup &7- sobe de rank e libera minas   &e/ranks'
+  - '&e/plot claim &7- cria sua plot   &e/p h &7- vai pra sua plot'
+  - '&e/sethome &7- &e/home &7- &e/tpa <nick> &7- &e/tpaceitar'
+  - '&e/tell <nick> <msg> &7- &e/r <msg>   &e/pagar <nick> <valor>'
+  - '&7Loja: botão direito compra, esquerdo vende'
+
+vip-info:
+  - '&6===== &eVIP Se7ePlay &6====='
+  - '&7Tag &6[VIP]&7, Mina VIP (esmeralda, diamante, ouro), /fly na plot,'
+  - '&7WorldEdit (machado de madeira) na plot, 3 plots e 10 casas.'
+  - '&eFale com a staff para comprar.'
+
+# id da arma (usado no /arma e na linha 4 da placa da loja, ex: Terremoto)
+weapons:
+  raio:
+    material: DIAMOND_AXE
+    name: '&e&lMachado do Raio'
+    lore: ['&7Cada hit tem chance de', '&7chamar um &eraio &7no inimigo!']
+    enchantments: {sharpness: 5, unbreaking: 3}
+    unbreakable: true
+    chance-per-hit: 20       # % por hit
+    cooldown-seconds: 3      # tempo mínimo entre raios
+    lightning-damage: 5
+    fire-ticks: 60
+  flechas:
+    material: DIAMOND_SWORD
+    name: '&b&lEspada de Flechas'
+    lore: ['&7Segure o &fbotão direito', '&7para disparar uma rajada de flechas!']
+    enchantments: {sharpness: 3, unbreaking: 3}
+    unbreakable: true
+    arrows-per-burst: 10
+    cooldown-seconds: 10
+    speed: 3.0
+    damage: 2.5
+  platina:
+    material: IRON_SWORD
+    name: '&e&lEspada Platina'
+    lore: ['&7A espada mais forte do servidor.']
+    enchantments: {sharpness: 10, fire_aspect: 2, unbreaking: 10}
+    unbreakable: true
+  terremoto:
+    material: GOLDEN_SWORD
+    name: '&6&lEspada Terremoto'
+    lore: ['&7Botão direito: &6TERREMOTO!', '&7Quem estiver a 3 blocos voa +100 blocos.']
+    enchantments: {sharpness: 5, unbreaking: 3}
+    unbreakable: true
+    range-blocks: 3
+    boosts: 2                # cada impulso ~60 blocos de altura
+    cooldown-seconds: 30
