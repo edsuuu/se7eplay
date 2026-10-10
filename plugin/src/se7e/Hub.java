@@ -64,6 +64,32 @@ public final class Hub implements Listener {
         Bukkit.getPluginManager().registerEvents(new Hub(), Se7ePlay.plugin);
         long ticks = Se7ePlay.plugin.getConfig().getLong("mines.reset-minutes") * 60 * 20;
         Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Hub::resetMines, ticks, ticks);
+        long clear = Se7ePlay.plugin.getConfig().getLong("clear-ground-minutes") * 60 * 20;
+        if (clear > 0) Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Hub::warnClearGround, clear, clear);
+    }
+
+    // ===================== limpar o chão (ClearLag do Se7ePlay) =====================
+
+    static void warnClearGround() {
+        Bukkit.broadcastMessage("§4[AntiLag] §cITENS/MONSTROS serão REMOVIDOS em 1 MINUTO!");
+        Bukkit.getScheduler().runTaskLater(Se7ePlay.plugin, () -> Bukkit.broadcastMessage("§4[AntiLag] §cLimpando itens do chão em 5s"), 55 * 20);
+        Bukkit.getScheduler().runTaskLater(Se7ePlay.plugin, Hub::clearGround, 60 * 20);
+    }
+
+    /** Remove itens no chão (menos as vitrines da loja), flechas e monstros. */
+    static int clearGround() {
+        int removed = 0;
+        for (World w : Bukkit.getWorlds())
+            for (Entity e : w.getEntities()) {
+                boolean drop = e instanceof Item && !isDisplay(e);
+                if (drop || e instanceof AbstractArrow || e instanceof ExperienceOrb || e instanceof Monster) {
+                    e.remove();
+                    removed++;
+                }
+            }
+        Bukkit.broadcastMessage("§4[ClearLag] §cRemoved " + removed + " Entities!");
+        Database.log("clear_ground", null, null, null, removed + " entidades");
+        return removed;
     }
 
     static void load() {
@@ -172,8 +198,9 @@ public final class Hub implements Listener {
         if (Board.isStaff(p)) return true;
         var cfg = Se7ePlay.plugin.getConfig().getConfigurationSection("mines.types." + mine);
         if (cfg == null) return true;
-        if (cfg.getBoolean("vip") && !Board.rank(p).equals("vip")) {
-            p.sendMessage("§cSó VIPs podem entrar na Mina VIP. §7/comprarvip");
+        int vipLevel = cfg.getInt("vip-level");
+        if (vipLevel > 0 && Board.vipLevel(p) < vipLevel) {
+            p.sendMessage("§cSó VIP " + Board.vipName(vipLevel) + " §cou maior entra nessa mina. §7/comprarvip");
             return false;
         }
         int need = Board.rankupIndex(cfg.getString("rank", ""));
@@ -306,6 +333,7 @@ public final class Hub implements Listener {
         switch (a.length > 0 ? a[0].toLowerCase() : "") {
             case "reload" -> { Se7ePlay.plugin.reloadConfig(); load(); s.sendMessage("§aConfig recarregada."); }
             case "resetmines" -> resetMines();
+            case "limpar", "clear" -> clearGround();
             case "build" -> {
                 s.sendMessage("§eConstruindo o mapa... (pode travar uns segundos)");
                 Builder.build();
@@ -314,7 +342,7 @@ public final class Hub implements Listener {
                 Bukkit.getOnlinePlayers().forEach(p -> { if (!Board.isStaff(p)) Se7ePlay.plugin.teleportNow(p, "spawn"); });
                 s.sendMessage("§aMapa construído! Spawn, loja, portais, arena e minas prontos.");
             }
-            default -> s.sendMessage("§e/se7e build §7- (re)constrói o mapa inteiro\n§e/se7e resetmines\n§e/se7e reload");
+            default -> s.sendMessage("§e/se7e build §7- (re)constrói o mapa inteiro\n§e/se7e resetmines\n§e/se7e limpar §7- limpa o chão agora\n§e/se7e reload");
         }
         return true;
     }

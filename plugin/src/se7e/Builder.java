@@ -73,8 +73,8 @@ final class Builder {
         minePrincipal(-90, 100);
         mineLapis(-30, 100);
         mineMadeira(30, 100);
-        minePvp(90, 100);
-        mineVip(150, 100);
+        minePvp(110, 100);
+        mineVip(190, 100);
         World free = Bukkit.getWorld(Hub.FREE_WORLD);
         if (free != null) Se7ePlay.plugin.setWarp("mundolivre", free.getHighestBlockAt(free.getSpawnLocation()).getLocation().add(0.5, 1, 0.5));
         World plots = Bukkit.getWorld(Plots.WORLD);
@@ -275,11 +275,20 @@ final class Builder {
                 double d = Math.sqrt(x * x + z * z);
                 // muro: faixas verticais de coluna de quartzo e lâmpada acesa, fechando um pouco no topo
                 BlockData column = Math.floorMod(Math.round(Math.atan2(z, x) * R), 4) == 0 ? LAMP : QUARTZ_PILLAR.createBlockData();
-                for (int y = 1; y <= WALL; y++) {
-                    double lean = y > 38 ? (y - 38) * 0.6 : 0;
-                    if (d >= R - lean && d < R + 2.5 - lean) set(x, y, z, column);
+                // perto de cada portal o muro vira uma fachada reta, pro título não sumir atrás da curva
+                int s = Math.max(Math.abs(x), Math.abs(z)), t = Math.min(Math.abs(x), Math.abs(z));
+                if (t <= 21) {
+                    boolean facade = s >= R && s <= R + 2 || t >= 19 && d >= R - 0.5 && s <= R + 2;
+                    if (facade) fill(x, 1, z, x, WALL, z, t % 4 == 0 ? REDSTONE_LAMP : QUARTZ_PILLAR);
+                    if (facade && t % 4 == 0) for (int y = 1; y <= WALL; y++) set(x, y, z, LAMP);
+                    if (s >= R - 1 || d >= R) { set(x, 0, z, QUARTZ_BLOCK); continue; }
+                } else {
+                    for (int y = 1; y <= WALL; y++) {
+                        double lean = y > 38 ? (y - 38) * 0.6 : 0;
+                        if (d >= R - lean && d < R + 2.5 - lean) set(x, y, z, column);
+                    }
+                    if (d >= R) { set(x, 0, z, QUARTZ_BLOCK); continue; }
                 }
-                if (d >= R) { set(x, 0, z, QUARTZ_BLOCK); continue; }
                 // chão: praça de pedra em volta do templo, quartzo branco e jardins de grama
                 Material floor = QUARTZ_BLOCK;
                 if (d < 13) floor = STONE_BRICKS;
@@ -422,7 +431,14 @@ final class Builder {
                 {1, "B 1000", "Golden Apple"}, {64, "B 10000", "Experience Bott"}, {64, "B 15000", "Nether Wart"},
                 {1, "B 2000", "Ghast Tear"}, {1, "B 4000", "Blaze Rod"}, {1, "B 20000", "Brewing Stand"},
                 {1, "B 4000", "Fermented Spide"}, {16, "B 500", "Glass Bottle"}, {1, "B 500", "Book"}};
-        for (int i = 0; i < north.length; i++) shopRow(cx - 15 + 2 * i, cz - hz + 1, SOUTH, north[i]);
+        // parede da frente (quem chega pelo portal ou /warp loja olha pra ela): armas especiais no meio
+        Object[][] vip = {{1, "B 80000", "Raio"}, {1, "B 60000", "Flechas"}, {1, "B 40000", "Platina"}, {1, "B 100000", "Terremoto"}, {1, "B 90000", "Antimagia"}};
+        for (int i = 0; i < vip.length; i++) shopRow(cx - 4 + 2 * i, cz - hz + 1, SOUTH, vip[i]);
+        wallSign(cx, 4, cz - hz + 1, SOUTH, "", "&6&lArmas", "&6&lEspeciais", "");
+        int[] frontX = {-15, -13, -11, -9, -7, -6, 6, 7, 9, 11, 13, 15};
+        for (int i = 0; i < frontX.length; i++) shopRow(cx + frontX[i], cz - hz + 1, SOUTH, north[i]);
+        // o que sobrou vai pra parede do portal
+        for (int i = frontX.length; i < north.length; i++) shopRow(cx - 13 + 2 * (i - frontX.length), cz + hz - 1, NORTH, north[i]);
         Object[][] east = {{1, "B 20000", "Ender Chest"}, {1, "B 30000", "Anvil"}, {1, "B 45000", "Enchanting Tabl"},
                 {1, "B 100000", "Beacon"}, {1, "B 7000", "Water Bucket"}, {1, "B 7000", "Lava Bucket"}, {64, "B 8000", "Obsidian"},
                 {64, "B 13000", "Glowstone"}, {8, "B 400", "Mushroom Stew"}, {64, "B 500", "Cooked Beef"}};
@@ -431,10 +447,6 @@ final class Builder {
                 {64, "B 7000", "Bricks"}, {64, "B 3000", "White Wool"}, {64, "B 8000", "Glass"}, {64, "B 6000", "Quartz Block"},
                 {64, "B 500", "Torch"}, {1, "B 300", "Chest"}, {16, "B 2000", "Cobweb"}};
         for (int i = 0; i < west.length; i++) shopRow(cx - hx + 1, cz - 9 + 2 * i, EAST, west[i]);
-        // canto das armas especiais (VIP)
-        Object[][] vip = {{1, "B 80000", "Raio"}, {1, "B 60000", "Flechas"}, {1, "B 40000", "Platina"}, {1, "B 100000", "Terremoto"}};
-        for (int i = 0; i < vip.length; i++) shopRow(cx - 13 + 2 * i, cz + hz - 1, NORTH, vip[i]);
-        wallSign(cx - 10, 4, cz + hz - 1, NORTH, "", "&6&lArmas", "&6&lEspeciais", "");
         gate("spawn", cx, 0, cz + hz - 1, NORTH, QUARTZ_BLOCK, "Spawn");
         warp("loja", cx, 1, cz + 5, 180);
     }
@@ -499,12 +511,18 @@ final class Builder {
     // ===================== MINAS (mundo "minas") =====================
 
     static void minesLobby() {
-        Pat lapis = mix(21, LAPIS_BLOCK, GLOWSTONE, 0.4);
-        room(0, 0, 16, 12, 7, lapis, mix(22, LAPIS_BLOCK, GLOWSTONE, 0.3), mix(23, GLOWSTONE, LAPIS_BLOCK, 0.4));
+        Pat zig = (x, y, z) -> Math.floorMod(x + z + (y % 4 < 2 ? y % 4 : 4 - y % 4), 5) == 0 || Math.floorMod(x - z, 7) == 0 ? LAMP : QUARTZ_BLOCK.createBlockData();
+        room(0, 0, 16, 12, 7, zig, zig, solid(GLASS));
         gate("mina-principal", -12, 0, -11, SOUTH, EMERALD_BLOCK, "Mina Principal");
         gate("mina-madeira", -6, 0, -11, SOUTH, OAK_LOG, "Mina Madeira");
         gate("mina-lapis", 0, 0, -11, SOUTH, LAPIS_ORE, "Mina Lapis");
-        gate("mina-pvp", 6, 0, -11, SOUTH, REDSTONE_BLOCK, "Mina PvP");
+        gate("mina-pvp", 6, 0, -11, SOUTH, SMOOTH_STONE_SLAB, "Mina PvP");
+        // moldura de lajes duplas (como no original)
+        org.bukkit.block.data.type.Slab doubleSlab = (org.bukkit.block.data.type.Slab) SMOOTH_STONE_SLAB.createBlockData();
+        doubleSlab.setType(org.bukkit.block.data.type.Slab.Type.DOUBLE);
+        for (int a = -2; a <= 2; a++)
+            for (int h = 0; h <= 5; h++)
+                if (Math.abs(a) == 2 || h == 0 || h == 5) set(6 + a, h, -11, doubleSlab);
         gate("mina-vip", 12, 0, -11, SOUTH, DIAMOND_BLOCK, "Mina VIP");
         gate("spawn", 0, 0, 11, NORTH, QUARTZ_BLOCK, "Spawn");
         for (int x : new int[]{-15, 15}) set(x, 1, -11, ENDER_CHEST);
@@ -513,105 +531,181 @@ final class Builder {
     }
 
     /**
-     * Mina fechada: um cubo de minério de 25x25x16 (reseta sozinho) dentro de um poço,
-     * com passarela no topo, paredes até o teto de vidro e a loja na parede de entrada.
+     * Mina como no original: um cubo de minério EM PÉ em cima do piso (reseta sozinho), corredor em volta,
+     * escada de quartzo para subir até o topo, paredes altas e céu aberto (teto invisível).
+     * Entrada e loja no chão, na parede norte.
      */
-    static void minePit(String name, int cx, int cz, Pat wall, Material solid, Pat walkway, Pat floor) {
-        int r = 12, depth = 16, e = 17, ceil = 27;
+    static int mineEdge;
+
+    static void minePit(String name, int cx, int cz, int r, int height, Pat wall, Pat floor) {
+        int e = r + 6, ceil = height + 14;
+        mineEdge = e;
         clear(cx - e, cz - e, cx + e, cz + e, ceil + 1);
         for (int x = cx - e; x <= cx + e; x++)
             for (int z = cz - e; z <= cz + e; z++) {
                 int m = Math.max(Math.abs(x - cx), Math.abs(z - cz));
-                if (m == e) {
-                    for (int y = 0; y < ceil; y++) set(x, y, z, wall.at(x, y, z));
-                } else {
-                    set(x, 0, z, floor.at(x, 0, z));
-                    if (m > r) {
-                        fill(x, 1, z, x, depth - 1, z, solid);
-                        set(x, depth, z, walkway.at(x, depth, z));
-                    }
-                }
-                set(x, ceil, z, GLASS);
+                if (m == e) for (int y = 0; y < ceil; y++) set(x, y, z, wall.at(x, y, z));
+                else set(x, 0, z, m <= r ? GLOWSTONE.createBlockData() : floor.at(x, 0, z));
+                set(x, ceil, z, BARRIER); // teto invisível: céu aberto como no original, mas ninguém sai
             }
-        Hub.save("mines", name, w, BoundingBox.of(at(cx - r, 1, cz - r), at(cx + r, depth, cz + r)), false, null);
+        // escada de quartzo encostada no lado leste do cubo, subindo até o topo
+        for (int k = 1; k <= height; k++) {
+            int z = cz + r - k + 1;
+            for (int x = cx + r + 1; x <= cx + r + 2; x++) {
+                fill(x, 1, z, x, k - 1, z, QUARTZ_BLOCK);
+                set(x, k, z, stairs(QUARTZ_STAIRS, NORTH));
+            }
+        }
+        Hub.save("mines", name, w, BoundingBox.of(at(cx - r, 1, cz - r), at(cx + r, height, cz + r)), false, null);
         boolean pvp = Se7ePlay.plugin.getConfig().getBoolean("mines.types." + name + ".pvp");
         area("mina-" + name, cx - e, 0, cz - e, cx + e, ceil, cz + e, pvp);
-        gate("minas", cx, depth, cz - e + 1, SOUTH, QUARTZ_BLOCK, "Voltar");
-        warp("mina-" + name, cx, depth + 1, cz - e + 3, 0);
+        gate("minas", cx, 0, cz - e + 1, SOUTH, QUARTZ_BLOCK, "Voltar");
+        warp("mina-" + name, cx, 1, cz - e + 4, 0);
     }
 
     /** Posições das vitrines na parede de entrada (dos dois lados do portal). */
-    static final int[] SHOP_X = {-14, -12, -10, -8, -6, 6, 8, 10, 12, 14};
+    /** Vitrines lado a lado (um item por bloco) num balcão contínuo à direita do portal, como no original. */
+    static final int[] SHOP_X = {4, 5, 6, 7, 8, 9, 10, 11, 12};
+
+    static void counter(int cx, int cz) {
+        for (int x = cx + 3; x <= cx + mineEdge - 2; x++) set(x, 1, cz - mineEdge + 1, SMOOTH_STONE_SLAB);
+    }
 
     static void minePrincipal(int cx, int cz) {
         Pat checker = (x, y, z) -> ((x + y + z) & 1) == 0 ? DIAMOND_BLOCK.createBlockData() : QUARTZ_BLOCK.createBlockData();
-        minePit("principal", cx, cz, checker, DIAMOND_BLOCK, solid(GLOWSTONE), solid(GLOWSTONE));
+        minePit("principal", cx, cz, 12, 18, checker, solid(GLOWSTONE));
         Object[][] items = {{1, "B FREE", "Iron Pickaxe"}, {1, "B 3000", "Diamond Pickaxe"}, {1720, "S 5000", "Redstone"},
                 {1720, "S 5000", "Coal"}, {1720, "S 5500", "Raw Iron"}, {1720, "S 5000", "Quartz Block"}, {1720, "S 6000", "Raw Gold"}};
         for (int i = 0; i < items.length; i++)
-            frameShop(cx + SHOP_X[i], 18, cz - 16, SOUTH, (int) items[i][0], (String) items[i][1], (String) items[i][2]);
+            frameShop(cx + SHOP_X[i], 2, cz - mineEdge + 1, SOUTH, (int) items[i][0], (String) items[i][1], (String) items[i][2]);
     }
 
     static void mineLapis(int cx, int cz) {
         Pat zigzag = (x, y, z) -> Math.floorMod(x + z + (y % 4 < 2 ? y % 4 : 4 - y % 4), 5) == 0 ? GLOWSTONE.createBlockData() : QUARTZ_BLOCK.createBlockData();
-        minePit("lapis", cx, cz, zigzag, QUARTZ_BLOCK, solid(QUARTZ_BLOCK), solid(GLOWSTONE));
+        minePit("lapis", cx, cz, 12, 18, zigzag, solid(QUARTZ_BLOCK));
+        counter(cx, cz);
         String[][] items = {{"1", "B FREE", "Iron Pickaxe", "&1Picareta De", "&1Ferro"}, {"1", "B 5000", "Diamond Pickaxe", "&1Picareta De", "&1Diamante"},
                 {"1780", "S 5000", "Lapis Lazuli", "&1Lapis", "&1Lazuli"}, {"1780", "S 6500", "Lapis Block", "&1Bloco De", "&1Lapis Lazuli"},
                 {"1780", "S 5500", "Lapis Ore", "&1Minerio De", "&1Lapis Lazuli"}};
         for (int i = 0; i < items.length; i++) {
             String[] it = items[i];
-            display(cx + SHOP_X[i], 17, cz - 16, SOUTH, Integer.parseInt(it[0]), it[1], it[2], "", it[3], it[4], "");
+            display(cx + SHOP_X[i], 1, cz - mineEdge + 1, SOUTH, Integer.parseInt(it[0]), it[1], it[2], "", it[3], it[4], "");
         }
     }
 
     static void mineMadeira(int cx, int cz) {
         Pat logs = (x, y, z) -> Math.floorMod(x * 3 + y * 5 + z * 7, 6) == 0 ? GLOWSTONE.createBlockData() : OAK_LOG.createBlockData();
-        minePit("madeira", cx, cz, logs, OAK_LOG, (x, y, z) -> ((x + z) & 1) == 0 ? OAK_PLANKS.createBlockData() : GLOWSTONE.createBlockData(), solid(GLOWSTONE));
+        minePit("madeira", cx, cz, 10, 14, logs, (x, y, z) -> ((x + z) & 1) == 0 ? OAK_PLANKS.createBlockData() : GLOWSTONE.createBlockData());
+        counter(cx, cz);
         String[][] items = {{"1", "B FREE", "Iron Axe", "&1Machado De", "&1Ferro"}, {"1", "B 5000", "Diamond Axe", "&1Machado De", "&1Diamante"},
                 {"64", "S 500", "Oak Log", "&1Madeira De", "&1Carvalho"}, {"64", "S 500", "Spruce Log", "&1Madeira De", "&1Pinheiro"},
                 {"64", "S 500", "Birch Log", "&1Madeira De", "&1Betula"}};
         for (int i = 0; i < items.length; i++) {
             String[] it = items[i];
-            display(cx + SHOP_X[i], 17, cz - 16, SOUTH, Integer.parseInt(it[0]), it[1], it[2], "", it[3], it[4], "");
+            display(cx + SHOP_X[i], 1, cz - mineEdge + 1, SOUTH, Integer.parseInt(it[0]), it[1], it[2], "", it[3], it[4], "");
         }
     }
 
     /**
-     * Mina PvP (como no vídeo de 2014): todos os minérios, passarela de lã vermelha com linhas de lâmpada
-     * e borda de quartzo, paredes de mosaico de minério com quartzo, arquibancada e parede de baús do fim.
+     * Mina PvP (vídeo de 2014): sala de chegada e corredor de pedra com glowstone, teto de vidro e parede de
+     * baús do fim; no fim uma escada de tijolo sobe até a passarela com corrimão de vidro no alto do muro,
+     * de onde se pula num campo de minério gigante cercado por muros altíssimos.
      */
     static void minePvp(int cx, int cz) {
-        Pat oreWall = (x, y, z) -> {
-            int v = new Random(x * 341873128712L + y * 132897987541L + z * 42317861L).nextInt(9);
-            return (v <= 1 ? QUARTZ_BLOCK : v == 2 ? REDSTONE_ORE : v == 3 ? IRON_ORE : v == 4 ? COAL_ORE : STONE).createBlockData();
+        int r = 45, top = 12, e = r + 1, C = 13, B = top + 9, H = B + 24;
+        Random rnd = new Random(77);
+        Pat stone = (x, y, z) -> {
+            if (y % 7 == 0) return COBBLESTONE.createBlockData();
+            int v = new Random(x * 341873128712L + y * 132897987541L + z * 42317861L).nextInt(20);
+            return (v < 3 ? GLOWSTONE : v < 8 ? COBBLESTONE : STONE_BRICKS).createBlockData();
         };
-        minePit("pvp", cx, cz, oreWall, STONE_BRICKS, (x, y, z) -> {
-            int m = Math.max(Math.abs(x - cx), Math.abs(z - cz));
-            return m == 13 ? QUARTZ_BLOCK.createBlockData() : m == 15 ? LAMP : RED_WOOL.createBlockData();
-        }, solid(GLOWSTONE));
-        // arquibancada de pedra no lado sul
-        for (int x = cx - 16; x <= cx + 16; x++) {
-            fill(x, 17, cz + 16, x, 18, cz + 16, STONE_BRICKS);
-            set(x, 19, cz + 16, stairs(STONE_BRICK_STAIRS, SOUTH));
-            set(x, 17, cz + 15, stairs(STONE_BRICK_STAIRS, SOUTH));
+        int wallZ = cz - e;
+        clear(cx - e, wallZ - 37, cx + e, cz + e, H + 1);
+        // campo de minério (reseta sozinho) e muros altíssimos em volta
+        for (int x = cx - e; x <= cx + e; x++)
+            for (int z = cz - e; z <= cz + e; z++) {
+                int m = Math.max(Math.abs(x - cx), Math.abs(z - cz));
+                if (m == e) for (int y = 0; y <= H; y++) set(x, y, z, stone.at(x, y, z));
+                else set(x, 0, z, BEDROCK);
+                set(x, H + 1, z, BARRIER);
+            }
+        Hub.save("mines", "pvp", w, BoundingBox.of(at(cx - r, 1, cz - r), at(cx + r, top, cz + r)), false, null);
+        // do outro lado do muro: patamar e escada de tijolo descendo colada no muro até o campo,
+        // com corrimão de vidro dos dois lados (como no vídeo)
+        for (int x = cx - 1; x <= cx + 1; x++) set(x, B, wallZ + 1, BRICKS);
+        for (int k = 1; k <= B - top - 1; k++) {
+            int y = B - k + 1;
+            for (int z = wallZ + 1; z <= wallZ + 3; z++) {
+                int x = cx + 1 + k;
+                fill(x, top + 1, z, x, y - 1, z, BRICKS);
+                set(x, y, z, stairs(BRICK_STAIRS, WEST));
+                fill(x, y + 1, z, x, y + 3, z, AIR);
+            }
+            set(cx + 1 + k, y + 1, wallZ + 4, GLASS_PANE);
         }
-        // parede de baús do fim no lado oeste
-        for (int z = cz - 6; z <= cz + 6; z++) fill(cx - 16, 17, z, cx - 16, 19, z, ENDER_CHEST);
+        for (int x = cx - 1; x <= cx + 1; x++)
+            for (int z = wallZ + 1; z <= wallZ + 3; z++) set(x, B, z, BRICKS);
+        for (int x = cx - 2; x <= cx + 1; x++) set(x, B + 1, wallZ + 4, GLASS_PANE);
+        // abertura no muro e escada de tijolo subindo do corredor até a passarela
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            fill(x, B + 1, wallZ, x, B + 3, wallZ, AIR);
+            set(x, B, wallZ, BRICKS);
+            for (int k = 1; k <= 8; k++) {
+                int z = wallZ - 9 + k;
+                fill(x, C, z, x, C + k - 1, z, BRICKS);
+                set(x, C + k, z, stairs(BRICK_STAIRS, SOUTH));
+                fill(x, C + k + 1, z, x, C + k + 4, z, AIR);
+            }
+        }
+        for (int k = 1; k <= 8; k++)
+            for (int x : new int[]{cx - 2, cx + 2}) {
+                int z = wallZ - 9 + k;
+                fill(x, C, z, x, C + k, z, NETHER_BRICKS);
+                set(x, C + k + 1, z, NETHER_BRICK_FENCE);
+            }
+        // corredor comprido (3 de largura) com teto de vidro e parede de baús do fim
+        for (int z = wallZ - 30; z <= wallZ - 9; z++)
+            for (int x = cx - 2; x <= cx + 2; x++) {
+                set(x, C, z, rnd.nextInt(5) == 0 ? GLOWSTONE : STONE_BRICKS);
+                boolean side = Math.abs(x - cx) == 2;
+                for (int y = C + 1; y <= C + 4; y++) set(x, y, z, side ? stone.at(x, y, z) : AIR.createBlockData());
+                set(x, C + 5, z, GLASS);
+            }
+        for (int z = wallZ - 24; z <= wallZ - 15; z++) {
+            Directional chest = (Directional) ENDER_CHEST.createBlockData();
+            chest.setFacing(EAST);
+            set(cx - 2, C + 1, z, chest);
+            set(cx - 2, C + 2, z, chest);
+        }
+        // sala de chegada com o portal de volta e a loja
+        for (int x = cx - 6; x <= cx + 6; x++)
+            for (int z = wallZ - 37; z <= wallZ - 30; z++) {
+                boolean edge = Math.abs(x - cx) == 6 || z == wallZ - 37;
+                set(x, C, z, rnd.nextInt(5) == 0 ? GLOWSTONE : STONE_BRICKS);
+                for (int y = C + 1; y <= C + 5; y++) set(x, y, z, edge ? stone.at(x, y, z) : AIR.createBlockData());
+                set(x, C + 6, z, GLASS);
+            }
+        gate("minas", cx, C, wallZ - 36, SOUTH, QUARTZ_BLOCK, "Voltar");
+        postSign(cx + 3, wallZ - 31, C + 1, SOUTH, "&k|||||", "&4&lMINA PVP", "&cEntrae", "&k|||||");
         Object[][] items = {{1, "B FREE", "Iron Pickaxe"}, {1, "B 3000", "Diamond Pickaxe"}, {64, "S 1000", "Diamond"}, {64, "S 1500", "Emerald"},
-                {64, "S 400", "Raw Gold"}, {64, "S 300", "Raw Iron"}, {64, "S 150", "Redstone"}, {64, "S 200", "Lapis Lazuli"}, {64, "S 100", "Coal"}};
+                {64, "S 400", "Raw Gold"}, {64, "S 300", "Raw Iron"}};
         for (int i = 0; i < items.length; i++)
-            display(cx + SHOP_X[i], 17, cz - 16, SOUTH, (int) items[i][0], (String) items[i][1], (String) items[i][2]);
-        postSign(cx - 3, cz - 14, 17, SOUTH, "&k|||||", "&4&lMINA PVP", "&cEntrae", "&k|||||");
+            display(cx + 5, C + 1, wallZ - 36 + 1 + i, WEST, (int) items[i][0], (String) items[i][1], (String) items[i][2]);
+        mineEdge = e;
+        area("mina-pvp", cx - e, 0, wallZ - 37, cx + e, H + 1, cz + e,
+                Se7ePlay.plugin.getConfig().getBoolean("mines.types.pvp.pvp"));
+        warp("mina-pvp", cx, C + 1, wallZ - 33, 0);
     }
 
     /** Mina VIP: só minério bom (esmeralda, diamante, ouro, lápis...); só VIP entra, minera e vende aqui. */
     static void mineVip(int cx, int cz) {
         Pat gold = (x, y, z) -> ((x + y + z) & 1) == 0 ? GOLD_BLOCK.createBlockData() : (y % 3 == 0 ? LAMP : QUARTZ_BLOCK.createBlockData());
-        minePit("vip", cx, cz, gold, GOLD_BLOCK, (x, y, z) -> ((x + z) & 1) == 0 ? GOLD_BLOCK.createBlockData() : QUARTZ_BLOCK.createBlockData(), solid(GLOWSTONE));
+        minePit("vip", cx, cz, 10, 14, gold, (x, y, z) -> ((x + z) & 1) == 0 ? GOLD_BLOCK.createBlockData() : QUARTZ_BLOCK.createBlockData());
+        counter(cx, cz);
         Object[][] items = {{1, "B FREE", "Diamond Pickaxe"}, {64, "S 1500", "Diamond"}, {64, "S 2000", "Emerald"}, {64, "S 600", "Raw Gold"},
                 {64, "S 300", "Lapis Lazuli"}, {64, "S 200", "Redstone"}, {64, "S 400", "Raw Iron"}};
         for (int i = 0; i < items.length; i++)
-            display(cx + SHOP_X[i], 17, cz - 16, SOUTH, (int) items[i][0], (String) items[i][1], (String) items[i][2]);
-        postSign(cx - 3, cz - 14, 17, SOUTH, "&k|||||", "&6&lMINA VIP", "&eSo VIPs", "&k|||||");
+            display(cx + SHOP_X[i], 1, cz - mineEdge + 1, SOUTH, (int) items[i][0], (String) items[i][1], (String) items[i][2]);
+        postSign(cx - 3, cz - mineEdge + 3, 1, SOUTH, "&k|||||", "&6&lMINA VIP", "&eVIP Prata+", "&k|||||");
     }
 }
