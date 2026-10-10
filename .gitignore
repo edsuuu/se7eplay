@@ -1,0 +1,7 @@
+/server/*
+!/server/server.properties
+!/server/start.sh
+!/server/start.bat
+!/server/restart.sh
+/plugin/out/
+.DS_Store
