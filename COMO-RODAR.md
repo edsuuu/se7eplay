@@ -30,7 +30,7 @@ Ele liga em segundo plano. O log fica em `server/server.log`.
 ### 2. Mandar comandos de console
 
 ```bash
-echo "list" > server/console.in
+echo "list" >> server/console.in
 ```
 
 > O **primeiro** comando depois de ligar às vezes falha (é um bug do Paper). Mande um `list` antes.
@@ -38,14 +38,14 @@ echo "list" > server/console.in
 Primeira vez (mapa novo):
 
 ```bash
-echo "se7e build" > server/console.in
-echo "op SEU_NICK" > server/console.in
+echo "se7e build" >> server/console.in
+echo "op SEU_NICK" >> server/console.in
 ```
 
 ### 3. Desligar
 
 ```bash
-echo "stop" > server/console.in
+echo "stop" >> server/console.in
 ```
 
 ### 4. Recompilar o plugin depois de mexer no código
@@ -95,8 +95,13 @@ A loja abre em http://localhost:8000.
 | Comando | O que faz |
 |---|---|
 | `/se7e build` | (Re)constrói o mapa inteiro |
+| `/construir` | Liga/desliga o modo construção: sem ele, nem a staff quebra ou coloca bloco nas áreas protegidas |
+| `/fly-staff` | Staff voa em qualquer lugar (até no PvP) sem criativo. O `/fly` normal só funciona dentro da própria plot |
+| `/visao` | Visão noturna nas minas (qualquer jogador) |
+| `/enderchest` | Abre o baú do fim (qualquer jogador) |
 | `/se7e reload` | Recarrega o `config.yml` |
 | `/se7e resetmines` | Reseta todas as minas agora |
+| `/se7e delay <arma> <segundos>` | Muda a recarga de uma arma (flechas, terremoto, raio) na hora, aceita 0.5; sem argumentos, mostra as atuais |
 | `/se7e limpar` | Limpa itens do chão e monstros agora (também roda sozinho a cada 10 min) |
 | `/rank <nick> <dono\|admin\|mod\|diamante\|ouro\|prata\|bronze\|membro>` | Muda o cargo |
 | `/darvip <nick> <bronze\|prata\|ouro\|diamante> [dias]` | Dá VIP (padrão 30 dias; não existe VIP permanente) |

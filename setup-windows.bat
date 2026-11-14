@@ -26,7 +26,7 @@ if /i "%ACEITO%"=="s" (echo eula=true> eula.txt) else (echo Sem aceitar o EULA o
 
 :compilar
 cd /d "%~dp0plugin"
-call build.bat || goto erro
+call "%~dp0plugin\build.bat" || goto erro
 
 echo.
 echo Pronto! Ligue com server\start.bat

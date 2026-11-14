@@ -77,7 +77,7 @@ final class Database {
         }
         enabled = true;
         Bukkit.getPluginManager().registerEvents(new Events(), Se7ePlay.plugin);
-        Thread writer = new Thread(Database::writeLoop, "Se7ePlay-MySQL-logs");
+        Thread writer = new Thread(Database::writeLoop, "67Play-MySQL-logs");
         writer.setDaemon(true);
         writer.start();
         Bukkit.getScheduler().runTaskTimerAsynchronously(Se7ePlay.plugin, Database::pollOrders, 100, 100); // a cada 5 s

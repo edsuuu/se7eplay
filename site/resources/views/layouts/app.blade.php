@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="Se7ePlay: servidor de Minecraft FullPvP com minas PvP, rankup, plots e armas especiais. Compre seu VIP e receba na hora no jogo." />
+        <meta name="description" content="67Play - Farme a sua AURA: servidor de Minecraft FullPvP com minas PvP, rankup, plots e armas especiais. Compre seu VIP e receba na hora no jogo." />
         <meta name="theme-color" content="#0a0a0a" />
         <meta property="og:image" content="{{ asset('favicon.png') }}" />
 

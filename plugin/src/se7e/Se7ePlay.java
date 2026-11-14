@@ -13,15 +13,22 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -51,6 +58,9 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     public void onEnable() {
         plugin = this;
         hidePasswordsFromLog();
+        Bukkit.getScheduler().runTaskTimer(this, this::combatTick, 20, 20);
+        Bukkit.getScheduler().runTaskTimer(this, this::swordBlockTick, 10, 10);
+        watchConsoleFile();
         saveDefaultConfig();
         getConfig().options().copyDefaults(true); // config antigo ganha as chaves novas sem perder o que foi editado
         saveConfig();
@@ -65,7 +75,23 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         });
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Weapons(), this);
+        Weapons.aura();
+        Weapons.shopAura();
+        Rules.pvpGroundLimit();
+        // anúncio do VIP no chat, de tempos em tempos, só pra quem não é VIP
+        long ad = getConfig().getLong("vip-ad-minutes", 5) * 60 * 20;
+        if (ad > 0) Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (Board.vipLevel(p) < 1 && !Board.isStaff(p) && isLoggedIn(p)) for (String line : getConfig().getStringList("vip-ad")) p.sendMessage(color(line));
+        }, ad, ad);
         getServer().getPluginManager().registerEvents(new Clans(), this);
+        getServer().getPluginManager().registerEvents(new Telar(), this);
+        getServer().getPluginManager().registerEvents(new Rules(), this);
+        Rules.start();
+        getServer().getPluginManager().registerEvents(new Vender(), this);
+        Vender.start();
+        getCommand("vender").setTabCompleter((s, c, l, a) -> Vender.complete(a));
+        Telar.start();
         Hub.start();
         if (getServer().getPluginManager().isPluginEnabled("FastLogin")) FastLoginHook.register(); // original entra sem /login
         Board.start();
@@ -73,6 +99,9 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         if (Bukkit.getPluginManager().isPluginEnabled("WorldEdit")) WorldEditHook.register();
         for (Player p : Bukkit.getOnlinePlayers()) onJoin(p); // caso de restart com gente online
     }
+
+    @Override
+    public void onDisable() { save(); }
 
     void save() {
         // ponytail: save síncrono a cada mudança; trocar por save periódico se o servidor crescer
@@ -95,6 +124,31 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     // Com online-mode=true o login é pulado (a Mojang já autentica).
 
     boolean isLoggedIn(Player p) { return loggedIn.contains(p.getUniqueId()); }
+
+    /**
+     * Comandos de console por arquivo: cada linha nova em server/console.in roda como console
+     * (os bots e os scripts usam isso), seja qual for o jeito que o servidor foi ligado.
+     * Só lê o que entrou depois de ligar; linha pela metade espera o resto.
+     */
+    void watchConsoleFile() {
+        File in = new File(Bukkit.getWorldContainer(), "console.in");
+        long[] pos = { in.length() };
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            long len = in.length();
+            if (len < pos[0]) pos[0] = 0; // arquivo zerado
+            if (len == pos[0]) return;
+            try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(in, "r")) {
+                f.seek(pos[0]);
+                byte[] b = new byte[(int) Math.min(len - pos[0], 1 << 20)];
+                f.readFully(b);
+                int end = b.length;
+                while (end > 0 && b[end - 1] != '\n') end--; // só linhas completas
+                pos[0] += end;
+                for (String line : new String(b, 0, end, java.nio.charset.StandardCharsets.UTF_8).split("\r?\n"))
+                    if (!line.isBlank()) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), line.strip());
+            } catch (IOException ignored) { }
+        }, 20, 10);
+    }
 
     @EventHandler
     public void onPreLogin(AsyncPlayerPreLoginEvent e) {
@@ -133,6 +187,8 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
 
     void welcome(Player p) {
         p.removePotionEffect(PotionEffectType.BLINDNESS);
+        p.setFoodLevel(20);
+        p.setSaturation(20);
         Location spawn = warp("spawn");
         // primeira vez, parado fora do mapa (ex.: mapa reconstruído) ou no Mundo Livre sem ser staff: vai pro spawn
         boolean lost = !Board.isStaff(p) && (p.getWorld().getName().equals(Hub.FREE_WORLD)
@@ -147,11 +203,15 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
         e.setQuitMessage(isLoggedIn(p) ? msg("left").replace("{nick}", p.getName()) : null);
-        if (inCombat(p)) { // deslogou em combate: morre e dropa tudo
+        // deslogou em combate: tudo cai no chão (até onde não tem PvP) e morre. Servidor fechando não conta: ninguém perde nada
+        if (inCombat(p) && !Bukkit.isStopping()) {
+            Rules.dropBag(p.getLocation(), new ArrayList<>(Arrays.asList(p.getInventory().getContents())), p.getName()); // tudo num baú só
+            p.getInventory().clear();
             p.setHealth(0);
             Bukkit.broadcastMessage("§c" + p.getName() + " deslogou em combate!");
         }
         lastCombat.remove(p.getUniqueId());
+        Optional.ofNullable(combatBars.remove(p.getUniqueId())).ifPresent(BossBar::removeAll);
         loggedIn.remove(p.getUniqueId());
         wrongPasswords.remove(p.getUniqueId());
         Board.quit(p);
@@ -242,7 +302,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         if (!isLoggedIn(p)) { e.setCancelled(true); return; }
         if (Punish.isMuted(p)) { e.setCancelled(true); p.sendMessage("§cVocê está mutado."); return; }
         String prefix = Board.prefix(p);
-        e.setFormat("§a[G] " + Clans.chatTag(p) + Board.rankupName(Board.rankupIndex(p)) + " " + prefix + Board.nameColor(prefix) + "%1$s§7: §f%2$s");
+        e.setFormat("§a[G] " + Board.rankupName(Board.rankupIndex(p)) + " " + prefix + Clans.chatTag(p) + Board.nameColor(prefix) + "%1$s§7: §f%2$s"); // [TAG] colada no nick
     }
 
     /** Jogador comum só usa os comandos do servidor (nada de comando vanilla). */
@@ -311,8 +371,52 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         Player a = attacker(e.getDamager());
         if (a == null || !(e.getEntity() instanceof Player v) || a == v) return;
         long now = System.currentTimeMillis();
-        lastCombat.put(a.getUniqueId(), now);
-        lastCombat.put(v.getUniqueId(), now);
+        for (Player p : List.of(a, v)) {
+            if (!inCombat(p)) p.sendMessage("§cVocê entrou em combate! Não deslogue nem use /spawn por " + getConfig().getInt("combat-tag-seconds") + " segundos.");
+            lastCombat.put(p.getUniqueId(), now);
+        }
+    }
+
+    /** Roda a cada segundo: avisa quem saiu de combate. */
+    /** Defesa com a espada do 1.8 (segura o botão direito, 50% de dano a menos, de qualquer lado, não gasta a espada). */
+    static final io.papermc.paper.datacomponent.item.BlocksAttacks SWORD_BLOCK = io.papermc.paper.datacomponent.item.BlocksAttacks.blocksAttacks()
+            .addDamageReduction(io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction.damageReduction().base(0).factor(0.5f).horizontalBlockingAngle(180).build())
+            .itemDamage(io.papermc.paper.datacomponent.item.blocksattacks.ItemDamageFunction.itemDamageFunction().threshold(Float.MAX_VALUE).base(0).factor(0).build())
+            .disableCooldownScale(0).blockDelaySeconds(0).build();
+
+    /** Toda espada na mão ganha a defesa, até as VIP (a VIP7 atira segurando a defesa; o Terremoto sai no clique). */
+    void swordBlockTick() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            ItemStack it = p.getInventory().getItemInMainHand();
+            boolean changed = Weapons.upgrade(p, it); // item VIP antigo: sem brilho, recarga só dele e marca da aura
+            changed |= Weapons.damageTooltip(it);      // dano de verdade (com a afiação) na descrição
+            if (it.getType().name().endsWith("_SWORD") && !it.hasData(io.papermc.paper.datacomponent.DataComponentTypes.BLOCKS_ATTACKS)) {
+                it.setData(io.papermc.paper.datacomponent.DataComponentTypes.BLOCKS_ATTACKS, SWORD_BLOCK);
+                changed = true;
+            }
+            if (changed) p.getInventory().setItemInMainHand(it);
+        }
+    }
+
+    final Map<UUID, BossBar> combatBars = new HashMap<>(); // HUD: barra no topo com o tempo que falta de combate
+
+    void combatTick() {
+        long tag = getConfig().getInt("combat-tag-seconds") * 1000L;
+        lastCombat.entrySet().removeIf(en -> {
+            Player p = Bukkit.getPlayer(en.getKey());
+            long left = tag - (System.currentTimeMillis() - en.getValue());
+            if (left > 0 && p != null) {
+                BossBar bar = combatBars.computeIfAbsent(en.getKey(), u -> Bukkit.createBossBar("", BarColor.RED, BarStyle.SOLID));
+                bar.setTitle("§c§lEm combate: §f" + (left / 1000 + 1) + "s §7(não deslogue)");
+                bar.setProgress(Math.min(1, Math.max(0, left / (double) tag)));
+                if (!bar.getPlayers().contains(p)) bar.addPlayer(p);
+                return false;
+            }
+            BossBar bar = combatBars.remove(en.getKey());
+            if (bar != null) bar.removeAll();
+            if (p != null) p.sendMessage("§aVocê saiu de combate.");
+            return true;
+        });
     }
 
     boolean inCombat(Player p) {
@@ -345,6 +449,7 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     public void onDeath(PlayerDeathEvent e) {
         Player victim = e.getEntity(), killer = victim.getKiller();
         lastCombat.remove(victim.getUniqueId());
+        Optional.ofNullable(combatBars.remove(victim.getUniqueId())).ifPresent(BossBar::removeAll);
         // onde não tem PvP (minas normais, spawn, plots) não perde nada; onde tem PvP dropa tudo
         if (isSafe(victim.getLocation())) {
             e.setKeepInventory(true);
@@ -354,10 +459,22 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         }
         data.set("stats." + victim.getUniqueId() + ".deaths", data.getInt("stats." + victim.getUniqueId() + ".deaths") + 1);
         int lostStreak = Optional.ofNullable(killStreak.remove(victim.getUniqueId())).orElse(0);
+        // morreu da queda depois que o terremoto jogou: aparece como morto pela Espada Terremoto de quem soltou
+        String weapon = null;
+        var quake = Weapons.quakeHit.remove(victim.getUniqueId());
+        var cause = victim.getLastDamageCause();
+        if (quake != null && System.currentTimeMillis() - quake.getValue() < 15_000 && cause != null && cause.getCause() == EntityDamageEvent.DamageCause.FALL) {
+            Player thrower = Bukkit.getPlayer(quake.getKey());
+            if (thrower != null) {
+                killer = thrower; // a Espada da Aura (a do dono) também solta terremoto: aparece o nome dela
+                weapon = "espada dono".equals(Weapons.id(thrower.getInventory().getItemInMainHand())) ? displayName(thrower.getInventory().getItemInMainHand())
+                        : color(getConfig().getString("weapons.terremoto.name", "Espada Terremoto"));
+            }
+        }
         if (killer == null || killer == victim) { save(); return; }
         data.set("stats." + killer.getUniqueId() + ".kills", data.getInt("stats." + killer.getUniqueId() + ".kills") + 1);
         // "<killer> using <arma> Matou <vítima>", igual ao kill feed do Se7ePlay
-        e.setDeathMessage("§c" + killer.getName() + " §7using §c" + displayName(killer.getInventory().getItemInMainHand()) + " §9Matou §a" + victim.getName());
+        e.setDeathMessage("§c" + killer.getName() + " §7using §c" + (weapon != null ? weapon : displayName(killer.getInventory().getItemInMainHand())) + " §9Matou §a" + victim.getName());
         if (lostStreak >= 5) Bukkit.broadcastMessage("§6" + killer.getName() + " acabou com o killstreak de " + lostStreak + " do " + victim.getName() + "!");
         int streak = killStreak.merge(killer.getUniqueId(), 1, Integer::sum);
         if (streak % 5 == 0) Bukkit.broadcastMessage("§6" + killer.getName() + " está com killstreak de " + streak + "!");
@@ -375,16 +492,15 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     }
 
     @EventHandler
-    public void onHunger(FoodLevelChangeEvent e) { if (isSafe(e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onHunger(FoodLevelChangeEvent e) { e.setFoodLevel(20); } // no servidor nunca dá fome
 
     // ===================== /fly: VIP só dentro da própria plot =====================
 
+    /** /fly: só dentro da própria plot (VIP e staff). Para voar em qualquer lugar a staff usa /flystaff. */
     boolean cmdFly(Player p) {
-        boolean vip = Board.vipLevel(p) > 0;
-        if (!Board.isStaff(p)) {
-            if (!vip) { p.sendMessage("§cO /fly é só para VIPs."); return true; }
-            if (!p.getWorld().getName().equals(Plots.WORLD) || !Plots.canUse(p, p.getLocation())) { p.sendMessage("§cVIP só pode voar dentro da sua plot."); return true; }
-        }
+        if (!Board.isStaff(p) && Board.vipLevel(p) <= 0) { p.sendMessage("§cO /fly é só para VIPs."); return true; }
+        if (!Hub.isSafe(p.getLocation())) { p.sendMessage("§cO /fly não funciona em área de PvP. §7Staff: /flystaff"); return true; } // spawn, lojas, minas, plots: pode
+        staffFly.remove(p.getUniqueId());
         p.setAllowFlight(!p.getAllowFlight());
         if (!p.getAllowFlight()) p.setFlying(false);
         p.sendMessage(p.getAllowFlight() ? "§aFly ativado." : "§cFly desativado.");
@@ -392,14 +508,26 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         return true;
     }
 
+    final Set<UUID> staffFly = new HashSet<>(); // /flystaff: voa em qualquer lugar (até no PvP) sem criativo
+
+    boolean cmdStaffFly(Player p) {
+        boolean on = staffFly.add(p.getUniqueId());
+        if (!on) staffFly.remove(p.getUniqueId());
+        p.setAllowFlight(on);
+        if (!on) p.setFlying(false);
+        p.sendMessage(on ? "§aFly da staff ativado (voa em qualquer lugar)." : "§cFly da staff desativado.");
+        Database.log("fly_staff", p, String.valueOf(on));
+        return true;
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onFlyLeavePlot(PlayerMoveEvent e) {
         Player p = e.getPlayer();
-        if (!e.hasChangedBlock() || !p.getAllowFlight() || Board.isStaff(p) || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
-        if (p.getWorld().getName().equals(Plots.WORLD) && Plots.canUse(p, e.getTo())) return;
+        if (!e.hasChangedBlock() || !p.getAllowFlight() || staffFly.contains(p.getUniqueId()) || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        if (Hub.isSafe(e.getTo())) return;
         p.setFlying(false);
         p.setAllowFlight(false);
-        p.sendMessage("§cVocê saiu da sua plot, o fly foi desativado.");
+        p.sendMessage("§cVocê entrou numa área de PvP, o fly foi desativado.");
     }
 
     // ===================== MONEY =====================
@@ -470,6 +598,27 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     static final Pattern BUY = Pattern.compile("B\\s*(FREE|\\d+(?:[.,]\\d+)?)", Pattern.CASE_INSENSITIVE);
     static final Pattern SELL = Pattern.compile("S\\s*(FREE|\\d+(?:[.,]\\d+)?)", Pattern.CASE_INSENSITIVE);
 
+    /** [Reparar]: "Tudo" (armadura e mão), "Mao" ou "Armadura"; cobra o preço da linha 3 só se tiver algo pra consertar. */
+    void repair(Player p, String what, String priceLine) {
+        double price = parseAmount(priceLine.replaceAll("[^0-9.]", ""));
+        var inv = p.getInventory();
+        List<ItemStack> items = new ArrayList<>();
+        if (!what.equalsIgnoreCase("Mao")) items.addAll(Arrays.asList(inv.getArmorContents()));
+        if (!what.equalsIgnoreCase("Armadura")) { items.add(inv.getItemInMainHand()); items.add(inv.getItemInOffHand()); }
+        List<ItemStack> broken = items.stream().filter(it -> it != null && it.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable d && d.getDamage() > 0).toList();
+        if (broken.isEmpty()) { p.sendMessage("§eNão tem nada pra consertar."); return; }
+        if (balance(p.getUniqueId()) < price) { p.sendMessage("§cVocê precisa de " + money(price) + " para consertar."); return; }
+        addBalance(p.getUniqueId(), -price);
+        for (ItemStack it : broken) {
+            var meta = (org.bukkit.inventory.meta.Damageable) it.getItemMeta();
+            meta.setDamage(0);
+            it.setItemMeta(meta);
+        }
+        p.sendMessage("§6[67Play] §f" + broken.size() + " item(ns) consertado(s) por " + money(price) + ".");
+        p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1, 1);
+        Database.log("repair", p, what + " por " + price);
+    }
+
     static boolean isShopHeader(String line) { return ChatColor.stripColor(line).replace(" ", "").equalsIgnoreCase("AdminShop"); }
 
     @EventHandler
@@ -486,51 +635,165 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         if (e.getClickedBlock() == null || e.getHand() != EquipmentSlot.HAND || !isLoggedIn(e.getPlayer())) return;
         if (!(e.getClickedBlock().getState() instanceof Sign sign)) return;
         var side = sign.getSide(Side.FRONT);
+        if (ChatColor.stripColor(side.getLine(0)).equalsIgnoreCase("[Reparar]")) { // placas da Sala de Reparos
+            if (e.getAction() == Action.LEFT_CLICK_BLOCK && e.getPlayer().isSneaking() && Hub.builder(e.getPlayer())) return;
+            e.setCancelled(true);
+            if (e.getAction() == Action.RIGHT_CLICK_BLOCK) repair(e.getPlayer(), ChatColor.stripColor(side.getLine(1)), ChatColor.stripColor(side.getLine(2)));
+            return;
+        }
         if (!isShopHeader(side.getLine(0))) return;
         Player p = e.getPlayer();
-        if (e.getAction() == Action.LEFT_CLICK_BLOCK && p.isSneaking() && Board.isStaff(p)) return; // staff quebra agachado
+        if (e.getAction() == Action.LEFT_CLICK_BLOCK && p.isSneaking() && Hub.builder(p)) return; // staff com /construir quebra agachado
         e.setCancelled(true); // também impede abrir o editor de placa
         int amount;
         try { amount = Integer.parseInt(side.getLine(1).trim()); } catch (NumberFormatException ex) { return; }
         ItemStack item = shopItem(side.getLine(3), amount);
         if (item == null || amount <= 0) return;
+        if (Rules.banned(item)) { p.sendMessage("§cEsse item é proibido no servidor."); return; }
         boolean buying = e.getAction() == Action.RIGHT_CLICK_BLOCK;
         Matcher m = (buying ? BUY : SELL).matcher(side.getLine(2));
         if (!m.find()) { p.sendMessage(buying ? "§cVocê não pode comprar aqui!" : "§cVocê não pode vender aqui!"); return; }
         double price = m.group(1).equalsIgnoreCase("FREE") ? 0 : parseAmount(m.group(1));
         if (price < 0) return;
+        // compra: VIP paga 30% a menos (vip-buy-discount); venda: bônus do VIP e da patente (Vender.bonus)
+        boolean vip = Board.vipLevel(p) > 0;
+        double rate = buying ? getConfig().getDouble("vip-buy-discount", 0.3) : Vender.bonus(p);
+        if (!buying) price *= 1 + rate;
+        else if (vip) price *= 1 - rate;
+        String tag = buying ? (vip ? " §6(" + Vender.VIPS[Board.vipLevel(p)] + " -" + Math.round(100 * rate) + "%)" : "") : Vender.vipTag(p);
         if (buying) {
             if (balance(p.getUniqueId()) < price) { p.sendMessage("§cVocê precisa de " + money(price) + " para comprar isso."); return; }
             addBalance(p.getUniqueId(), -price);
+            payOwners(price);
             // inventário cheio: o que sobrar cai no chão, ninguém perde item
             p.getInventory().addItem(item).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
-            p.sendMessage("§a[Se7ePlay] §fvocê comprou " + amount + " " + displayName(item) + " de Admin Shop por " + money(price) + ".");
+            p.sendMessage("§6[67Play] §fvocê comprou " + amount + " " + displayName(item) + " de Admin Shop por " + money(price) + "." + tag);
             Database.log("shop_buy", p, amount + "x " + ChatColor.stripColor(displayName(item)) + " por " + price);
         } else {
             int have = 0;
             for (ItemStack s : p.getInventory().getStorageContents()) if (s != null && s.isSimilar(item)) have += s.getAmount();
-            int sold = Math.min(have, amount);
+            int sold = p.isSneaking() ? have : Math.min(have, item.getMaxStackSize()); // esquerdo: 1 pack; shift+esquerdo: tudo
             if (Weapons.id(item) != null || sold == 0) { p.sendMessage("§cVocê não tem itens suficientes para vender!"); return; }
             item.setAmount(sold);
             p.getInventory().removeItem(item);
             double paid = price * sold / amount;
             addBalance(p.getUniqueId(), paid);
-            p.sendMessage("§a[Se7ePlay] §fvocê vendeu " + sold + " " + displayName(item) + " para Admin Shop por " + money(paid) + ".");
+            p.sendMessage("§6[67Play] §fvocê vendeu " + sold + " " + displayName(item) + " para Admin Shop por " + money(paid) + "." + tag);
             Database.log("shop_sell", p, sold + "x " + displayName(item) + " por " + paid);
         }
     }
 
+    /** Quem tem o cargo Dono. */
+    List<UUID> owners() {
+        var ranks = data.getConfigurationSection("ranks");
+        if (ranks == null) return List.of();
+        return ranks.getKeys(false).stream().filter(u -> "dono".equals(ranks.getString(u))).map(UUID::fromString).toList();
+    }
+
+    /**
+     * O que os jogadores gastam na loja vai pro dono. Com sócios (/socio add), o dono fica com shop-owner-percent (60%)
+     * e o resto é dividido igual entre os sócios, então o dono sempre recebe a maior parte. Mais de um dono: dividem a parte dele.
+     */
+    void payOwners(double amount) {
+        List<UUID> owners = owners();
+        List<String> partners = data.getStringList("socios");
+        if (amount <= 0 || owners.isEmpty()) return;
+        double ownerPart = partners.isEmpty() ? amount : amount * getConfig().getDouble("shop-owner-percent", 60) / 100;
+        for (UUID o : owners) addBalance(o, ownerPart / owners.size());
+        for (String s : partners) addBalance(UUID.fromString(s), (amount - ownerPart) / partners.size());
+    }
+
+    /** /socio add|remove <nick> (só o dono): quem divide com ele o que a loja vende. Sem nada: mostra a divisão. */
+    boolean cmdSocio(CommandSender s, String[] a) {
+        if (s instanceof Player p && !"dono".equals(Board.rank(p))) { s.sendMessage("§cSó o dono mexe nos sócios."); return true; }
+        List<String> partners = new ArrayList<>(data.getStringList("socios"));
+        if (a.length >= 2 && (a[0].equalsIgnoreCase("add") || a[0].equalsIgnoreCase("remove"))) {
+            String u = Bukkit.getOfflinePlayer(a[1]).getUniqueId().toString();
+            if (a[0].equalsIgnoreCase("add")) { if (!partners.contains(u)) partners.add(u); }
+            else partners.remove(u);
+            data.set("socios", partners);
+            save();
+            Database.log("socio_" + a[0].toLowerCase(), s instanceof Player p ? p : null, a[1]);
+        } else if (a.length > 0) { s.sendMessage("§cUse: /socio add <nick>  |  /socio remove <nick>  |  /socio"); return true; }
+        double owner = partners.isEmpty() ? 100 : getConfig().getDouble("shop-owner-percent", 60);
+        s.sendMessage("§6===== §eDivisão da loja §6=====");
+        s.sendMessage("§4Dono: §f" + Math.round(owner) + "%");
+        for (String u : partners) s.sendMessage("§eSócio " + Bukkit.getOfflinePlayer(UUID.fromString(u)).getName() + ": §f" + Math.round((100 - owner) / partners.size() * 10) / 10.0 + "%");
+        return true;
+    }
+
     /** Item da placa: arma especial (Raio, Flechas...) ou nome de Material, aceitando abreviação ("Diamond Chestpl"). */
+    /** Poções da Loja VIP pelo nome da placa (linha 4 tem no máximo 15 letras). */
+    static final Map<String, PotionType> POTIONS = Map.of("potion strength", PotionType.STRONG_STRENGTH, "potion speed", PotionType.STRONG_SWIFTNESS,
+            "potion healing", PotionType.STRONG_HEALING, "splash healing", PotionType.STRONG_HEALING, "potion regen", PotionType.STRONG_REGENERATION,
+            "potion fire res", PotionType.LONG_FIRE_RESISTANCE);
+
     static ItemStack shopItem(String name, int amount) {
         ItemStack weapon = Weapons.create(name.trim().toLowerCase());
         if (weapon != null) return weapon;
+        PotionType potion = POTIONS.get(name.trim().toLowerCase());
+        if (potion != null) {
+            ItemStack it = new ItemStack(name.trim().toLowerCase().startsWith("splash") ? Material.SPLASH_POTION : Material.POTION, Math.max(1, amount));
+            PotionMeta meta = (PotionMeta) it.getItemMeta();
+            meta.setBasePotionType(potion);
+            it.setItemMeta(meta);
+            return it;
+        }
+        String low = name.trim().toLowerCase(Locale.ROOT);
+        if (low.startsWith("spawner ")) { // "Spawner Zombie", "Spawner Cave Sp": o mob mais curto que começa assim
+            String mob = low.substring(8).trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+            return Arrays.stream(EntityType.values()).filter(t -> t.isAlive() && t.isSpawnable() && t.name().startsWith(mob))
+                    .min(Comparator.comparingInt(t -> t.name().length())).map(Se7ePlay::spawner).orElse(null);
+        }
         Material m = Material.matchMaterial(name.trim());
         if (m == null) {
             String prefix = name.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+            // nome cortado na placa ("Mossy Stone Bri"): o mais curto que começa assim é o bloco, não a laje/escada
             m = prefix.isEmpty() ? null : Arrays.stream(Material.values())
-                    .filter(x -> !x.isLegacy() && x.isItem() && x.name().startsWith(prefix)).findFirst().orElse(null);
+                    .filter(x -> !x.isLegacy() && x.isItem() && x.name().startsWith(prefix)).min(Comparator.comparingInt(x -> x.name().length())).orElse(null);
         }
         return m == null || !m.isItem() ? null : new ItemStack(m, Math.max(1, amount));
+    }
+
+    static final NamespacedKey SPAWNER = new NamespacedKey("se7e", "spawner");
+
+    /** Spawner da Loja VIP: já vem com o mob (no item e marcado no PDC pro onSpawnerPlace). */
+    static ItemStack spawner(EntityType t) {
+        ItemStack it = new ItemStack(Material.SPAWNER);
+        var meta = (org.bukkit.inventory.meta.BlockStateMeta) it.getItemMeta();
+        var cs = (org.bukkit.block.CreatureSpawner) meta.getBlockState();
+        cs.setSpawnedType(t);
+        meta.setBlockState(cs);
+        meta.setDisplayName("§eSpawner de " + titleCase(t.name().replace('_', ' ')));
+        meta.getPersistentDataContainer().set(SPAWNER, org.bukkit.persistence.PersistentDataType.STRING, t.name());
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    /**
+     * O jogo só passa o mob do item pro bloco quando quem coloca é OP; pros outros o plugin passa. E com regra de luz
+     * de 0 a 15 o mob nasce em qualquer canto (no claro, de dia, em cima de qualquer bloco), sem precisar de plugin.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawnerPlace(BlockPlaceEvent e) {
+        ItemStack it = e.getItemInHand();
+        String t = it.hasItemMeta() ? it.getItemMeta().getPersistentDataContainer().get(SPAWNER, org.bukkit.persistence.PersistentDataType.STRING) : null;
+        if (t == null || !(e.getBlockPlaced().getState() instanceof org.bukkit.block.CreatureSpawner cs)) return;
+        EntityType type = EntityType.valueOf(t);
+        cs.setSpawnedType(type);
+        var mob = Bukkit.getEntityFactory().createEntitySnapshot("{id:\"" + type.getKey() + "\"}");
+        cs.setSpawnedEntity(new org.bukkit.block.spawner.SpawnerEntry(mob, 1, new org.bukkit.block.spawner.SpawnRule(0, 15, 0, 15)));
+        cs.update(true, false);
+    }
+
+    /** Quebrou o spawner (na própria plot): volta pro inventário com o mesmo mob, sem precisar de toque de seda. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawnerBreak(BlockBreakEvent e) {
+        if (!(e.getBlock().getState() instanceof org.bukkit.block.CreatureSpawner cs) || cs.getSpawnedType() == null) return;
+        e.setDropItems(false);
+        e.setExpToDrop(0);
+        Player p = e.getPlayer();
+        p.getInventory().addItem(spawner(cs.getSpawnedType())).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
     }
 
     static String displayName(ItemStack it) {
@@ -554,6 +817,24 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         return true;
     }
 
+    /** /kit semanal: armadura e espada de diamante, uma vez a cada kit-semanal-days (7) dias; fica salvo, vale depois do reinício. */
+    boolean cmdWeeklyKit(Player p) {
+        String key = "kit-semanal." + p.getUniqueId();
+        long left = data.getLong(key) + getConfig().getInt("kit-semanal-days", 7) * 86_400_000L - System.currentTimeMillis();
+        if (left > 0 && !Board.isStaff(p)) {
+            long h = left / 3_600_000;
+            p.sendMessage("§cO kit semanal volta em " + (h / 24) + "d " + (h % 24) + "h.");
+            return true;
+        }
+        data.set(key, System.currentTimeMillis());
+        save();
+        for (Material m : List.of(Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE, Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS, Material.DIAMOND_SWORD))
+            p.getInventory().addItem(new ItemStack(m)).values().forEach(o -> p.getWorld().dropItem(p.getLocation(), o));
+        p.sendMessage("§aKit semanal: armadura e espada de diamante. O próximo sai daqui a " + getConfig().getInt("kit-semanal-days", 7) + " dias.");
+        Database.log("kit", p, "semanal");
+        return true;
+    }
+
     // ===================== WARPS / SPAWN / TELEPORTES =====================
 
     Location warp(String name) { return data.getLocation("warps." + name.toLowerCase()); }
@@ -571,6 +852,8 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
     void teleportDelayed(Player p, Location to, String label) {
         if (to == null) { p.sendMessage("§cDestino não existe."); return; }
         if (inCombat(p)) { p.sendMessage("§cVocê está em combate! Aguarde para teleportar."); return; }
+        Hub.Area here = Hub.areaAt(p.getLocation());
+        if (here != null && here.id().equals("campo-pvp") && !Board.isStaff(p)) { p.sendMessage("§cDa Mina PvP só se sai pelo portal no fundo da mina."); return; }
         if (Board.isStaff(p)) { p.teleport(to); return; }
         p.sendMessage("§6O teleporte vai começar em 3 segundos. Não se mexa.");
         Location start = p.getLocation();
@@ -641,6 +924,26 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         return true;
     }
 
+    /** /sugestao <texto>: guarda a ideia (data.yml e MySQL) e avisa a staff online; staff sem texto vê as últimas 10. */
+    boolean cmdSuggest(Player p, String[] a) {
+        List<String> list = new ArrayList<>(data.getStringList("sugestoes"));
+        if (a.length == 0) {
+            if (!Board.isStaff(p)) { p.sendMessage("§cUse: /sugestao <sua ideia para o servidor>"); return true; }
+            p.sendMessage("§6===== §eSugestões §6=====");
+            if (list.isEmpty()) p.sendMessage("§7Nenhuma ainda.");
+            list.subList(Math.max(0, list.size() - 10), list.size()).forEach(l -> p.sendMessage("§7" + l));
+            return true;
+        }
+        String text = String.join(" ", a);
+        list.add(new java.text.SimpleDateFormat("dd/MM HH:mm").format(new Date()) + " §f" + p.getName() + "§7: " + text);
+        data.set("sugestoes", list);
+        save();
+        Database.log("sugestao", p, text);
+        p.sendMessage("§aValeu! Sua sugestão foi enviada para a staff.");
+        for (Player o : Bukkit.getOnlinePlayers()) if (o != p && Board.isStaff(o)) o.sendMessage("§e[Sugestão] §f" + p.getName() + "§7: " + text);
+        return true;
+    }
+
     // ===================== COMANDOS =====================
 
     @Override
@@ -648,9 +951,27 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
         String name = c.getName();
         switch (name) {
             case "money": return cmdMoney(s, a);
+            case "moneytop": return cmdMoney(s, new String[]{"top"}); // atalho do /money top
+            case "limpar": { // staff: tira os itens do chão de todos os mundos; vitrines das lojas e baús de quem morreu ficam
+                int n = 0;
+                for (org.bukkit.World w : Bukkit.getWorlds())
+                    for (org.bukkit.entity.Item it : w.getEntitiesByClass(org.bukkit.entity.Item.class))
+                        if (!Hub.isDisplay(it) && !Rules.isBag(it)) { it.remove(); n++; }
+                Bukkit.broadcastMessage("§6[67Play] §f" + n + " itens do chão foram limpos.");
+                Database.log("limpar", s instanceof Player p ? p : null, n + " itens");
+                return true;
+            }
+            case "kitdono": { // só o dono (nem admin)
+                if (!(s instanceof Player p) || !Board.rank(p).equals("dono")) { s.sendMessage("§cEsse kit é só do dono."); return true; }
+                Weapons.ownerKit(p);
+                p.sendMessage("§aKit do dono: Espada da Aura, Picareta X, armadura X (P10) e 64 maçãs douradas encantadas.");
+                return true;
+            }
             case "eco": return cmdEco(s, a);
             case "weapon": return Weapons.command(s, a);
             case "se7e": return Hub.command(s, a);
+            case "telar": return Telar.command(s, a);
+            case "socio": return cmdSocio(s, a);
             case "kick", "ban", "tempban", "banip", "unban", "unbanip", "mute", "unmute": return Punish.command(s, name, a);
             case "comandos":
                 for (String line : getConfig().getStringList("commands-help")) s.sendMessage(color(line));
@@ -700,12 +1021,44 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
             case "register": return cmdRegister(p, a);
             case "login": return cmdLogin(p, a);
             case "pay": return cmdPay(p, a);
-            case "kit": return cmdKit(p);
+            case "kit": return a.length > 0 && a[0].equalsIgnoreCase("semanal") ? cmdWeeklyKit(p) : cmdKit(p);
+            case "build": return Hub.toggleBuild(p);
+            case "visao": return Hub.toggleVision(p);
+            case "enderchest": { // staff: /ec <nick> abre o baú do fim de quem está online
+                Player t = a.length > 0 && Board.isStaff(p) ? Bukkit.getPlayerExact(a[0]) : p;
+                if (t == null) { p.sendMessage("§c" + a[0] + " não está online."); return true; }
+                p.openInventory(t.getEnderChest());
+                return true;
+            }
+            case "invsee": { // staff: inventário de quem está online (dá pra tirar item de hack)
+                Player t = a.length > 0 ? Bukkit.getPlayerExact(a[0]) : null;
+                if (t == null) { p.sendMessage("§cUse: /invsee <nick online>"); return true; }
+                p.openInventory(t.getInventory());
+                Database.log("invsee", p, t.getName());
+                return true;
+            }
             case "fly": return cmdFly(p);
+            case "flystaff": return cmdStaffFly(p);
             case "rankup": return Board.cmdRankup(p);
             case "ranks": return Board.cmdRanks(p);
             case "plot": return Plots.command(p, a);
-            case "clan": return Clans.command(p, a);
+            case "sugestao": return cmdSuggest(p, a);
+            case "hud": return Board.cmdHud(p);
+            case "reparar": { // /reparar [tudo|mao|armadura]: o mesmo das placas da Sala de Reparos, de qualquer lugar (menos em combate)
+                if (inCombat(p)) { p.sendMessage("§cVocê está em combate! Aguarde para reparar."); return true; }
+                String what = a.length > 0 ? a[0].toLowerCase().replace("ã", "a") : "tudo";
+                switch (what) {
+                    case "mao" -> repair(p, "Mao", "2000");
+                    case "armadura" -> repair(p, "Armadura", "4000");
+                    case "tudo" -> repair(p, "Tudo", "5000");
+                    default -> p.sendMessage("§cUse: /reparar [tudo|mao|armadura] §7(5000, 2000 ou 4000)");
+                }
+                return true;
+            }
+            case "vender": return Vender.command(p, a, true);
+            case "ima": return Vender.command(p, a);
+            case "venderautomatico": return Vender.toggleAuto(p, a);
+            case "clan": { Clans.command(p, a); Board.refreshAll(); return true; } // TAB mostra a tag na hora
             case "tell": return cmdTell(p, a.length > 0 ? a[0] : null, a.length > 1 ? Arrays.copyOfRange(a, 1, a.length) : new String[0]);
             case "reply": {
                 UUID last = lastMessage.get(p.getUniqueId());
@@ -722,7 +1075,15 @@ public final class Se7ePlay extends JavaPlugin implements Listener {
                 save();
                 p.sendMessage("§aCasa removida.");
                 return true;
-            case "spawn": teleportDelayed(p, warp("spawn"), "spawn"); return true;
+            case "spawn":
+                if (a.length > 0 && a[0].equalsIgnoreCase("todos") && Board.isStaff(p)) { // staff: puxa todo mundo (menos a staff) pro spawn
+                    int n = 0;
+                    for (Player o : Bukkit.getOnlinePlayers()) if (!Board.isStaff(o)) { teleportNow(o, "spawn"); n++; }
+                    Bukkit.broadcastMessage("§6[67Play] §fA staff puxou todo mundo pro spawn.");
+                    p.sendMessage("§a" + n + " jogadores foram pro spawn.");
+                    return true;
+                }
+                teleportDelayed(p, warp("spawn"), "spawn"); return true;
             case "warp":
                 if (a.length < 1) { p.sendMessage("§cUse: /warp <nome>  (veja /warps)"); return true; }
                 if (warp(a[0]) == null) { p.sendMessage("§cWarp não existe. Veja /warps"); return true; }

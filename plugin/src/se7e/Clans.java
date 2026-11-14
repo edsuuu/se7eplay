@@ -22,15 +22,24 @@ final class Clans implements Listener {
 
     static String clanOf(OfflinePlayer p) { return data().getString("clan-of." + p.getUniqueId()); }
 
-    static String tag(String clan) { return data().getString("clans." + clan + ".tag", clan.toUpperCase()); }
+    /** Tag com a cor que o clan escolheu (&c, &l...); sem cor fica vermelha. */
+    static String tag(String clan) {
+        String t = data().getString("clans." + clan + ".tag", clan.toUpperCase());
+        return t.contains("&") ? Se7ePlay.color(t) : "§c" + t;
+    }
 
-    /** "[TAG] " colorido para o chat, ou "" se não tem clan. */
+    /** "[TAG] " colorido para o chat e o TAB, ou "" se não tem clan. */
     static String chatTag(Player p) {
         String clan = clanOf(p);
-        return clan == null ? "" : "§8[§c" + tag(clan) + "§8] ";
+        return clan == null ? "" : "§8[" + tag(clan) + "§8] ";
     }
 
     static List<String> members(String clan) { return new ArrayList<>(data().getStringList("clans." + clan + ".members")); }
+
+    /** Máximo de pessoas num clan (clans.max-members, 2). */
+    static int max() { return Se7ePlay.plugin.getConfig().getInt("clans.max-members", 2); }
+
+    static boolean full(String clan) { return members(clan).size() >= max(); }
 
     static boolean isLeader(Player p, String clan) { return p.getUniqueId().toString().equals(data().getString("clans." + clan + ".leader")); }
 
@@ -72,25 +81,28 @@ final class Clans implements Listener {
         switch (sub) {
             case "create", "criar" -> {
                 if (mine != null) { p.sendMessage("§cVocê já está num clan. Use /clan leave"); return true; }
-                if (a.length < 3 || !a[1].matches("[A-Za-z0-9]{2,5}")) { p.sendMessage("§cUse: /clan create <TAG 2-5 letras> <nome>"); return true; }
-                String clan = a[1].toLowerCase();
+                // a tag pode ter cor e negrito (&c&lBOA): conta só as letras
+                String letters = a.length < 3 ? "" : a[1].replaceAll("&[0-9a-fA-Fk-oK-OrR]", "");
+                if (!letters.matches("[A-Za-z0-9]{2,5}")) { p.sendMessage("§cUse: /clan create <TAG 2-5 letras, pode ter cor: &c&lBOA> <nome>"); return true; }
+                String clan = letters.toLowerCase();
                 if (data().contains("clans." + clan)) { p.sendMessage("§cJá existe um clan com essa tag."); return true; }
                 double cost = pl.getConfig().getDouble("clans.create-cost");
                 if (pl.balance(p.getUniqueId()) < cost) { p.sendMessage("§cCriar clan custa " + Se7ePlay.money(cost) + "."); return true; }
                 pl.addBalance(p.getUniqueId(), -cost);
-                data().set("clans." + clan + ".tag", a[1].toUpperCase());
+                data().set("clans." + clan + ".tag", a[1].replace(letters, letters.toUpperCase()));
                 data().set("clans." + clan + ".name", String.join(" ", Arrays.copyOfRange(a, 2, a.length)));
                 data().set("clans." + clan + ".leader", p.getUniqueId().toString());
                 setClan(p.getUniqueId(), clan);
                 pl.save();
-                Bukkit.broadcastMessage("§6Clan §c[" + a[1].toUpperCase() + "] §6foi criado por §f" + p.getName() + "§6!");
-                Database.log("clan_create", p, a[1].toUpperCase());
+                Bukkit.broadcastMessage("§6Clan §8[" + tag(clan) + "§8] §6foi criado por §f" + p.getName() + "§6!");
+                Database.log("clan_create", p, letters.toUpperCase());
             }
             case "invite", "convidar" -> {
                 if (mine == null || !isLeader(p, mine)) { p.sendMessage("§cSó o líder do clan convida."); return true; }
                 Player t = a.length > 1 ? Bukkit.getPlayerExact(a[1]) : null;
                 if (t == null) { p.sendMessage("§cUse: /clan invite <nick> (o jogador precisa estar online)"); return true; }
                 if (clanOf(t) != null) { p.sendMessage("§c" + t.getName() + " já está num clan."); return true; }
+                if (full(mine)) { p.sendMessage("§cO clan já está cheio (máximo " + max() + " pessoas)."); return true; }
                 invites.put(t.getUniqueId(), mine);
                 p.sendMessage("§aConvite enviado para " + t.getName() + ".");
                 t.sendMessage("§6Você foi convidado para o clan §c[" + tag(mine) + "]§6. Digite §f/clan accept §6para entrar.");
@@ -99,6 +111,7 @@ final class Clans implements Listener {
                 String clan = invites.remove(p.getUniqueId());
                 if (clan == null || !data().contains("clans." + clan)) { p.sendMessage("§cVocê não tem convite."); return true; }
                 if (mine != null) { p.sendMessage("§cSaia do seu clan primeiro."); return true; }
+                if (full(clan)) { p.sendMessage("§cEsse clan já está cheio (máximo " + max() + " pessoas)."); return true; }
                 setClan(p.getUniqueId(), clan);
                 pl.save();
                 broadcastClan(clan, "§a" + p.getName() + " entrou no clan!");
@@ -158,7 +171,7 @@ final class Clans implements Listener {
             default -> p.sendMessage("""
                     §6===== §eClans §6=====
                     §e/clan create <TAG> <nome> §7- cria um clan
-                    §e/clan invite <nick> §7- convida (líder)
+                    §e/clan invite <nick> §7- convida (líder; até 2 pessoas por clan)
                     §e/clan accept §7- aceita o convite
                     §e/clan leave §7- sai do clan
                     §e/clan kick <nick> §7- expulsa (líder)

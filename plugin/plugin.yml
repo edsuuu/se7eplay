@@ -3,12 +3,16 @@ version: '2.0'
 main: se7e.Se7ePlay
 api-version: '26.1'
 softdepend: [WorldEdit, FastLogin]
-description: FullPvP estilo Se7ePlay - login, PvP antigo, money, loja, minas, plots, portais e armas especiais
+prefix: 67Play
+description: 67Play FullPvP (Farme a sua AURA) - login, PvP antigo, money, loja, minas, plots, portais e armas especiais
 # comandos sem "permission" são os únicos que jogador comum vê e usa (nada de comando vanilla)
 commands:
   register: {aliases: [registrar, reg]}
   login: {aliases: [logar, l]}
   money: {aliases: [saldo, coins, dinheiro]}
+  moneytop: {description: Os mais ricos do servidor, aliases: [baltop, topmoney, ricos]}
+  kitdono: {description: Kit do dono (só o dono), permission: se7e.admin}
+  limpar: {description: Limpa os itens do chão (vitrines e baús de quem morreu ficam), aliases: [clearlag, limparchao], permission: se7e.staff}
   pay: {aliases: [pagar]}
   kit: {}
   comandos: {aliases: [commands, ajuda, help]}
@@ -28,6 +32,14 @@ commands:
   sethome: {}
   home: {aliases: [casa]}
   delhome: {}
+  enderchest: {aliases: [ec, echest]}
+  visao: {aliases: [nightvision, nv]}
+  sugestao: {aliases: [sugestão, sugerir, sugestoes, sugestões]}
+  hud: {description: Liga e desliga o placar do lado direito, aliases: [placar, scoreboard]}
+  reparar: {description: Conserta armadura e item da mão (tudo/mao/armadura), aliases: [repair, fix, consertar]}
+  vender: {aliases: [sell, venda]}
+  ima: {aliases: [ímã, magnet]}
+  venderautomatico: {aliases: [autovender, autosell]}
   resetpassword: {aliases: [resetsenha], permission: se7e.admin}
   eco: {permission: se7e.admin}
   rank: {aliases: [cargo], permission: se7e.admin}
@@ -37,12 +49,17 @@ commands:
   delwarp: {permission: se7e.admin}
   weapon: {aliases: [arma], permission: se7e.admin}
   se7e: {permission: se7e.admin}
+  build: {aliases: [construir], permission: se7e.staff}
+  flystaff: {permission: se7e.staff}
+  telar: {aliases: [ss, screenshare], permission: se7e.staff}
+  invsee: {aliases: [inv, verinv], permission: se7e.staff}
+  socio: {aliases: [socios], permission: se7e.admin}
   kick: {permission: se7e.staff}
   ban: {permission: se7e.staff}
   tempban: {permission: se7e.staff}
-  banip: {aliases: [ban-ip], permission: se7e.staff}
+  banip: {permission: se7e.staff}
   unban: {aliases: [pardon, desbanir], permission: se7e.staff}
-  unbanip: {aliases: [pardon-ip], permission: se7e.staff}
+  unbanip: {permission: se7e.staff}
   mute: {aliases: [mutar], permission: se7e.staff}
   unmute: {aliases: [desmutar], permission: se7e.staff}
 permissions:

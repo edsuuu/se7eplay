@@ -12,10 +12,13 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.BoundingBox;
 
 import java.util.*;
@@ -51,8 +54,21 @@ public final class Hub implements Listener {
 
     /** Nos vídeos de 2014 as minas aparecem sempre de noite; o relógio do mundo é um só, então a noite é por jogador. */
     static void sky(Player p) {
-        if (p.getWorld().getName().equals(MINES_WORLD)) p.setPlayerTime(18000, false);
+        boolean inMines = p.getWorld().getName().equals(MINES_WORLD);
+        if (inMines) p.setPlayerTime(18000, false);
         else p.resetPlayerTime();
+        // /visao: visão noturna só dentro das minas
+        if (inMines && nightVision.contains(p.getUniqueId())) p.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, PotionEffect.INFINITE_DURATION, 0, false, false, true));
+        else p.removePotionEffect(PotionEffectType.NIGHT_VISION);
+    }
+
+    static final Set<UUID> nightVision = new HashSet<>();
+
+    static boolean toggleVision(Player p) {
+        if (!nightVision.remove(p.getUniqueId())) nightVision.add(p.getUniqueId());
+        sky(p);
+        p.sendMessage(nightVision.contains(p.getUniqueId()) ? "§aVisão noturna ligada nas minas. §7/visao de novo desliga." : "§cVisão noturna desligada.");
+        return true;
     }
 
     static void start() {
@@ -69,7 +85,8 @@ public final class Hub implements Listener {
         load();
         Bukkit.getPluginManager().registerEvents(new Hub(), Se7ePlay.plugin);
         long ticks = Se7ePlay.plugin.getConfig().getLong("mines.reset-minutes") * 60 * 20;
-        Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Hub::resetMines, ticks, ticks);
+        Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Hub::resetMinedMines, ticks, ticks);
+        Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Hub::spawnBuffs, 40, 40);
         long clear = Se7ePlay.plugin.getConfig().getLong("clear-ground-minutes") * 60 * 20;
         if (clear > 0) Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Hub::warnClearGround, clear, clear);
     }
@@ -88,7 +105,8 @@ public final class Hub implements Listener {
         for (World w : Bukkit.getWorlds())
             for (Entity e : w.getEntities()) {
                 boolean drop = e instanceof Item && !isDisplay(e);
-                if (drop || e instanceof AbstractArrow || e instanceof ExperienceOrb || e instanceof Monster) {
+                boolean farmMob = e instanceof Monster && w.getName().equals(Plots.WORLD); // farm de spawner na plot
+                if (drop || e instanceof AbstractArrow || e instanceof ExperienceOrb || e instanceof Monster && !farmMob) {
                     e.remove();
                     removed++;
                 }
@@ -129,6 +147,31 @@ public final class Hub implements Listener {
         Se7ePlay.plugin.save();
     }
 
+    /**
+     * Beacon do spawn: quem está na praça ganha Velocidade II, Regeneração e Super Pulo (Pulo II). O beacon de verdade
+     * só dá um efeito, então o plugin renova os três a cada 2 s (duram 3 s: saiu do spawn, acaba logo).
+     */
+    static void spawnBuffs() {
+        Area a = areas.get("spawn");
+        if (a != null)
+            for (Player p : a.world().getPlayers())
+                if (a.box().contains(p.getLocation().toVector())) {
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, 1, true, false, true));
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 60, 0, true, false, true));
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 60, 1, true, false, true));
+                }
+        // beacon das Minas VIP: Pressa II e Velocidade II pra quem está dentro de cada uma
+        for (String id : List.of("mina-vip", "mina-vip2", "mina-vip3")) {
+            Area m = areas.get(id);
+            if (m == null) continue;
+            for (Player p : m.world().getPlayers())
+                if (m.box().contains(p.getLocation().toVector())) {
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 60, 1, true, false, true));
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, 1, true, false, true));
+                }
+        }
+    }
+
     static Area areaAt(Location l) {
         for (Area a : areas.values()) if (a.world.equals(l.getWorld()) && a.box.contains(l.toVector())) return a;
         return null;
@@ -147,8 +190,12 @@ public final class Hub implements Listener {
     }
 
     /** Enche cada mina com os blocos sorteados pelo peso do config e joga quem estava dentro para o topo. */
-    static void resetMines() {
+    static void resetMines() { resetMines(null); }
+
+    /** Enche as minas (todas, ou só as da lista) e esvazia a lista. */
+    static void resetMines(Set<String> only) {
         for (var mine : mines.entrySet()) {
+            if (only != null && !only.contains(mine.getKey())) continue;
             ConfigurationSection weights = Se7ePlay.plugin.getConfig().getConfigurationSection("mines.types." + mine.getKey() + ".blocks");
             if (weights == null) continue;
             List<Material> pool = new ArrayList<>();
@@ -157,15 +204,18 @@ public final class Hub implements Listener {
             if (pool.isEmpty()) continue;
             Area a = mine.getValue();
             BoundingBox b = a.box;
+            // só quem está dentro do minério (ia ficar preso, até com só a cabeça dentro) sobe para o topo; o resto fica onde está
             for (Player p : a.world.getPlayers())
-                if (b.clone().expand(0, 0, 0, 0, 3, 0).contains(p.getLocation().toVector()))
+                if (b.clone().expand(0.3, 2, 0.3).contains(p.getLocation().toVector()))
                     p.teleport(p.getLocation().set(p.getX(), b.getMaxY() + 1, p.getZ()));
             for (int x = (int) b.getMinX(); x < b.getMaxX(); x++)
                 for (int y = (int) b.getMinY(); y < b.getMaxY(); y++)
                     for (int z = (int) b.getMinZ(); z < b.getMaxZ(); z++)
                         a.world.getBlockAt(x, y, z).setType(pool.get(ThreadLocalRandom.current().nextInt(pool.size())), false);
-            Bukkit.broadcastMessage("§a[Se7ePlay] §d" + title(mine.getKey()) + " foi resetada automaticamente!");
+            String label = Se7ePlay.plugin.getConfig().getString("mines.types." + mine.getKey() + ".name", title(mine.getKey()));
+            Bukkit.broadcastMessage("§6[67Play] §d" + label + " foi resetada automaticamente!");
         }
+        if (only != null) only.clear();
     }
 
     static String title(String s) { return Se7ePlay.titleCase(s.replace('-', ' ')); }
@@ -173,18 +223,38 @@ public final class Hub implements Listener {
     // ===================== andar: portais e limite do mapa =====================
 
     final Map<UUID, Long> warned = new HashMap<>();
+    static final Set<UUID> building = new HashSet<>(); // staff com o /construir ligado
+
+    /** Nem a staff mexe no mapa protegido sem antes ligar o modo construção (/construir). */
+    static boolean builder(Player p) { return Board.isStaff(p) && building.contains(p.getUniqueId()); }
+
+    static boolean toggleBuild(Player p) {
+        if (building.remove(p.getUniqueId())) p.sendMessage("§cModo construção desligado: o mapa está protegido de novo.");
+        else {
+            building.add(p.getUniqueId());
+            p.sendMessage("§aModo construção ligado: você pode quebrar e colocar blocos nas áreas protegidas. §7/construir de novo desliga.");
+        }
+        return true;
+    }
 
     @EventHandler(ignoreCancelled = true)
     public void onMove(PlayerMoveEvent e) {
-        if (!e.hasChangedBlock()) return;
+        if (!e.hasChangedPosition()) return;
         Player p = e.getPlayer();
-        if (!Se7ePlay.plugin.isLoggedIn(p)) return;
+        // espectador (staff no /telar) não recebe aviso de PvP, não entra em portal nem é barrado nas minas
+        if (!Se7ePlay.plugin.isLoggedIn(p) || p.getGameMode() == GameMode.SPECTATOR) return;
         Location to = e.getTo();
+        // portais checam qualquer passo (o de um bloco da Mina PvP dispara só encostando, sem trocar de bloco)
         for (Area portal : portals)
             if (portal.world.equals(to.getWorld()) && portal.box.contains(to.toVector())) {
+                if ("minapvptopo".equals(portal.warp)) safeLanding.put(p.getUniqueId(), System.currentTimeMillis() + 10_000);
                 Se7ePlay.plugin.teleportNow(p, portal.warp);
                 return;
             }
+        if (!e.hasChangedBlock()) return;
+        // andou pra outra mina (as VIP Tier 1, 2 e 3 são ligadas): precisa poder entrar nela
+        Area aTo = areaAt(to);
+        if (aTo != null && aTo.id().startsWith("mina-") && aTo != areaAt(e.getFrom()) && !canEnterMine(p, aTo.id().substring(5))) { e.setTo(e.getFrom()); return; }
         boolean wasSafe = isSafe(e.getFrom()), safe = isSafe(to);
         if (wasSafe && !safe) p.sendMessage("§b** Passo daki PvP on");
         if (!wasSafe && safe) p.sendMessage("§b** Passo daki PvP off");
@@ -243,13 +313,28 @@ public final class Hub implements Listener {
             e.setCancelled(true);
     }
 
+    /** Preso dentro de bloco (a mina resetou ou o mapa foi refeito em cima): sem dano e vai pro topo da mina (ou pro alto). */
+    @EventHandler(ignoreCancelled = true)
+    public void onSuffocate(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.SUFFOCATION || !(e.getEntity() instanceof Player p) || !isProtected(p.getWorld())) return;
+        e.setCancelled(true);
+        for (Area m : mines.values())
+            if (m.world.equals(p.getWorld()) && m.box.clone().expand(0.3, 2, 0.3).contains(p.getLocation().toVector())) {
+                p.teleport(p.getLocation().set(p.getX(), m.box.getMaxY() + 1, p.getZ()));
+                return;
+            }
+        Location l = p.getLocation();
+        while (l.getY() < p.getWorld().getMaxHeight() - 2 && (!l.getBlock().isPassable() || !l.clone().add(0, 1, 0).getBlock().isPassable())) l.add(0, 1, 0);
+        p.teleport(l);
+    }
+
     @EventHandler
     public void onNetherPortal(PlayerPortalEvent e) { if (isProtected(e.getFrom().getWorld())) e.setCancelled(true); }
 
     // ===================== proteção =====================
 
     static boolean canBuild(Player p, Block b) {
-        if (Board.isStaff(p)) return true;
+        if (builder(p)) return true;
         World w = b.getWorld();
         if (w.getName().equals(Plots.WORLD)) return Plots.canUse(p, b.getLocation());
         if (isProtected(w)) return inMine(b.getLocation());
@@ -261,20 +346,71 @@ public final class Hub implements Listener {
         if (Board.isStaff(p)) return true;
         World w = b.getWorld();
         if (w.getName().equals(Plots.WORLD)) return Plots.canUse(p, b.getLocation());
-        if (isProtected(w)) return b.getType() == Material.ENCHANTING_TABLE || b.getType().name().endsWith("ANVIL");
+        // enderchest é o baú pessoal de cada um: membro abre no spawn e nas minas (como no vídeo de 2014)
+        if (isProtected(w)) return b.getType() == Material.ENDER_CHEST || b.getType() == Material.ENCHANTING_TABLE || b.getType() == Material.CRAFTING_TABLE || b.getType().name().endsWith("ANVIL")
+                || b.getType().name().endsWith("_TRAPDOOR"); // alçapão da saída da Mina PvP
         return true;
     }
 
+    /** Nas minas, detrito ancestral e bloco de netherite quebram na hora com picareta de diamante ou netherite. */
     @EventHandler(ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) { if (!canBuild(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+    public void onHardBlock(BlockDamageEvent e) {
+        Material m = e.getBlock().getType(), tool = e.getItemInHand().getType();
+        if ((m == Material.ANCIENT_DEBRIS || m == Material.NETHERITE_BLOCK) && (tool == Material.DIAMOND_PICKAXE || tool == Material.NETHERITE_PICKAXE)
+                && inMine(e.getBlock().getLocation().add(0.5, 0.5, 0.5))) e.setInstaBreak(true);
+    }
 
     @EventHandler(ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent e) { if (!canBuild(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+    public void onBreak(BlockBreakEvent e) {
+        if (!canBuild(e.getPlayer(), e.getBlock())) { deny(e.getPlayer(), e); return; }
+        Location l = e.getBlock().getLocation().add(0.5, 0.5, 0.5); // alguém minerou: essa mina reseta no próximo ciclo
+        for (var m : mines.entrySet())
+            if (m.getValue().world.equals(l.getWorld()) && m.getValue().box.contains(l.toVector())) {
+                mined.add(m.getKey());
+                break;
+            }
+    }
+
+    /** Minas que tiveram bloco quebrado desde o último reset. */
+    static final Set<String> mined = new HashSet<>();
+
+    /** Reset automático: só as minas que alguém minerou (pra não resetar à toa). */
+    static void resetMinedMines() { resetMines(mined); }
+
+    /** Creeper da farm (ou qualquer explosão) não quebra bloco nas plots; o dano em quem está perto continua. */
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        if (e.getLocation().getWorld().getName().equals(Plots.WORLD)) e.blockList().clear();
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) { if (!canPlace(e.getPlayer(), e.getBlock())) deny(e.getPlayer(), e); }
+
+    /** Colocar bloco: na plot, no Mundo Livre ou com /construir. Nas minas só se quebra minério, não se coloca nada. */
+    static boolean canPlace(Player p, Block b) {
+        if (builder(p)) return true;
+        if (b.getWorld().getName().equals(Plots.WORLD)) return Plots.canUse(p, b.getLocation());
+        return !isProtected(b.getWorld());
+    }
+
+    /** Cancela e avisa (no máximo a cada 2 s para não encher o chat). */
+    void deny(Player p, org.bukkit.event.Cancellable e) {
+        e.setCancelled(true);
+        if (System.currentTimeMillis() - warned.getOrDefault(p.getUniqueId(), 0L) < 2000) return;
+        warned.put(p.getUniqueId(), System.currentTimeMillis());
+        p.sendMessage("§cVocê não tem permissão para mexer aqui.");
+        if (Board.isStaff(p)) p.sendMessage("§7Staff: digite /construir para liberar.");
+    }
 
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
         Block b = e.getClickedBlock();
         if (b == null) return;
+        if (e.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK && b.getType() == Material.CAULDRON && isProtected(b.getWorld())) {
+            e.setCancelled(true); // lixeira das minas: o que colocar some quando fecha
+            e.getPlayer().openInventory(Bukkit.createInventory(new Trash(), 27, "§8Lixo §7(fechou, sumiu)"));
+            return;
+        }
         if (e.getAction() == org.bukkit.event.block.Action.PHYSICAL) {
             if (!canBuild(e.getPlayer(), b)) e.setCancelled(true); // pisar em plantação etc.
         } else if (e.getAction().isRightClick() && !canOpen(e.getPlayer(), b)) {
@@ -295,25 +431,25 @@ public final class Hub implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onHangingBreak(HangingBreakByEntityEvent e) {
-        if (isProtected(e.getEntity().getWorld()) && !(e.getRemover() instanceof Player p && Board.isStaff(p))) e.setCancelled(true);
+        if (isProtected(e.getEntity().getWorld()) && !(e.getRemover() instanceof Player p && builder(p))) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onDecorDamage(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Hanging || e.getEntity() instanceof ArmorStand)) return;
         Player p = Se7ePlay.attacker(e.getDamager());
-        if (isProtected(e.getEntity().getWorld()) && !(p != null && Board.isStaff(p))) e.setCancelled(true);
+        if (isProtected(e.getEntity().getWorld()) && !(p != null && builder(p))) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onBucket(PlayerBucketEmptyEvent e) { if (!canBuild(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
+    public void onBucket(PlayerBucketEmptyEvent e) { if (!canPlace(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
     public void onBucketFill(PlayerBucketFillEvent e) { if (!canBuild(e.getPlayer(), e.getBlock())) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
     public void onIgnite(BlockIgniteEvent e) {
-        if (isProtected(e.getBlock().getWorld()) && !(e.getPlayer() != null && Board.isStaff(e.getPlayer()))) e.setCancelled(true);
+        if (isProtected(e.getBlock().getWorld()) && !(e.getPlayer() != null && builder(e.getPlayer()))) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -344,6 +480,31 @@ public final class Hub implements Listener {
     @EventHandler
     public void onHopper(InventoryPickupItemEvent e) { if (isDisplay(e.getItem())) e.setCancelled(true); }
 
+    /** Na plot ninguém toma dano de queda (lá o terremoto pode jogar longe). */
+    @EventHandler(ignoreCancelled = true)
+    public void onHitMannequin(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Mannequin) e.setCancelled(true); // os bonecos do mural da staff não apanham
+    }
+
+    @EventHandler
+    public void onFall(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player p)) return;
+        if (Weapons.inPlots(p) || safeLanding.getOrDefault(p.getUniqueId(), 0L) > System.currentTimeMillis()) e.setCancelled(true);
+    }
+
+    /** Quem sai pelo alçapão da Mina PvP aparece lá no alto (no "7" do letreiro) e cai sem dano. */
+    static final Map<UUID, Long> safeLanding = new HashMap<>();
+
+    /** Inventário da lixeira (o dono dele é só uma marca). */
+    static final class Trash implements org.bukkit.inventory.InventoryHolder {
+        public org.bukkit.inventory.Inventory getInventory() { return null; }
+    }
+
+    @EventHandler
+    public void onTrashClose(InventoryCloseEvent e) {
+        if (e.getInventory().getHolder() instanceof Trash) e.getInventory().clear();
+    }
+
     // ===================== /se7e =====================
 
     static boolean command(CommandSender s, String[] a) {
@@ -359,7 +520,24 @@ public final class Hub implements Listener {
                 Bukkit.getOnlinePlayers().forEach(p -> { if (!Board.isStaff(p)) Se7ePlay.plugin.teleportNow(p, "spawn"); });
                 s.sendMessage("§aMapa construído! Spawn, loja, portais, arena e minas prontos.");
             }
-            default -> s.sendMessage("§e/se7e build §7- (re)constrói o mapa inteiro\n§e/se7e resetmines\n§e/se7e limpar §7- limpa o chão agora\n§e/se7e reload");
+            case "delay" -> {
+                // /se7e delay <arma> <segundos>: muda a recarga na hora e salva no config.yml
+                ConfigurationSection weapons = Se7ePlay.plugin.getConfig().getConfigurationSection("weapons");
+                String id = a.length > 1 ? a[1].toLowerCase() : "";
+                double sec = -1;
+                try { if (a.length > 2) sec = Double.parseDouble(a[2].replace(',', '.')); } catch (NumberFormatException ignored) { }
+                if (!weapons.contains(id + ".cooldown-seconds") || sec < 0) {
+                    for (String k : weapons.getKeys(false))
+                        if (weapons.contains(k + ".cooldown-seconds")) s.sendMessage("§e" + k + "§7: " + weapons.getDouble(k + ".cooldown-seconds") + "s");
+                    s.sendMessage("§eUse: /se7e delay <arma> <segundos>");
+                    return true;
+                }
+                weapons.set(id + ".cooldown-seconds", sec);
+                Se7ePlay.plugin.saveConfig();
+                s.sendMessage("§aRecarga da " + id + " agora é " + sec + "s.");
+            }
+            default -> s.sendMessage("§e/se7e build §7- (re)constrói o mapa inteiro\n§e/se7e resetmines\n§e/se7e limpar §7- limpa o chão agora\n§e/se7e reload"
+                    + "\n§e/se7e delay <arma> <segundos> §7- recarga das armas (flechas, terremoto, raio)");
         }
         return true;
     }

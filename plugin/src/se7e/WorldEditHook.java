@@ -21,7 +21,7 @@ final class WorldEditHook {
     public void onEdit(EditSessionEvent e) {
         if (e.getStage() != EditSession.Stage.BEFORE_CHANGE || e.getActor() == null || !e.getActor().isPlayer()) return;
         Player p = Bukkit.getPlayer(e.getActor().getUniqueId());
-        if (p == null || Board.isStaff(p)) return;
+        if (p == null || Hub.builder(p)) return; // staff só edita fora da plot com o /construir ligado
         World w = Bukkit.getWorld(e.getWorld().getName());
         e.setExtent(new AbstractDelegateExtent(e.getExtent()) {
             @Override

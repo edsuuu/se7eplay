@@ -1,7 +1,7 @@
 <div x-data="{ isCartVisible: false }" @class(['pb-24 lg:pb-0' => $hasSelection])>
     <section class="rounded-2xl bg-gradient-to-b from-emerald-950 via-zinc-900 to-zinc-950 px-4 py-8 text-center text-white sm:px-6">
         <h1 class="font-mono text-4xl font-black tracking-wider drop-shadow-[4px_4px_0_#000] sm:text-6xl sm:tracking-widest">
-            <span class="text-[#55ff55]">Se7e</span><span>Play</span>
+            <span class="text-[#ffaa00]">67</span><span>Play</span>
         </h1>
         <p class="mt-3 text-zinc-300">FullPvP • Minas PvP • Rankup • Plots • Armas especiais</p>
         @if ($hasServerIp)
@@ -101,7 +101,7 @@
     </div>
 
     <footer class="mt-10 border-t border-white/10 pt-6 text-center text-sm text-zinc-400">
-        <p>© Se7ePlay @if ($hasServerIp) • IP: <span class="font-mono">{{ $serverIp }}</span> @endif</p>
+        <p>© 67Play - Farme a sua AURA @if ($hasServerIp) • IP: <span class="font-mono">{{ $serverIp }}</span> @endif</p>
         <p class="mt-1">Servidor não oficial, sem vínculo com a Mojang ou a Microsoft.</p>
     </footer>
 

@@ -12,11 +12,10 @@ import java.util.*;
 
 /**
  * Cargos (Dono/Admin/Mod/VIP/Membro) com prefixo no TAB, no nick e no chat,
- * e o placar lateral que alterna "Top 5" (money) e "Stats" (kills/deaths), como no Se7ePlay.
+ * e a HUD do lado direito (placar lateral) de cada jogador; /hud esconde.
  */
 final class Board {
     static final Map<UUID, PermissionAttachment> perms = new HashMap<>();
-    static boolean showTop = true;
 
     static ConfigurationSection ranks() { return Se7ePlay.plugin.getConfig().getConfigurationSection("ranks"); }
 
@@ -43,7 +42,9 @@ final class Board {
     }
 
     static void setRank(OfflinePlayer p, String rank) {
+        boolean wasStaff = ranks().getBoolean(rank(p) + ".staff"), isStaff = ranks().getBoolean(rank + ".staff");
         Se7ePlay.plugin.data.set("ranks." + p.getUniqueId(), rank);
+        if (wasStaff || isStaff) Builder.refreshStaffWall(); // mural da staff no spawn
         Se7ePlay.plugin.save();
         if (p instanceof Player online) apply(online);
         refreshAll();
@@ -88,10 +89,21 @@ final class Board {
         p.updateCommands();
     }
 
-    static void quit(Player p) { perms.remove(p.getUniqueId()); }
+    static void quit(Player p) {
+        perms.remove(p.getUniqueId());
+    }
+
+    /** Bônus de venda da patente: patente-sell-bonus por patente acima de Recruta. */
+    static double patenteBonus(OfflinePlayer p) { return rankupIndex(p) * Se7ePlay.plugin.getConfig().getDouble("patente-sell-bonus", 0.02); }
+
 
     /** Cada jogador tem o próprio placar (pro "Stats" ser dele), com os times de cargo replicados. */
     static void refreshAll() {
+        // TAB: [TAG do clan] antes do cargo e do nick, com a cor do clan
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            String prefix = prefix(p), name = prefix + Clans.chatTag(p) + nameColor(prefix) + p.getName(); // [TAG] do clan colado no nick
+            if (!name.equals(p.getPlayerListName())) p.setPlayerListName(name);
+        }
         List<String> order = new ArrayList<>(ranks().getKeys(false));
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             Scoreboard b = viewer.getScoreboard();
@@ -100,48 +112,77 @@ final class Board {
                 viewer.setScoreboard(b);
             }
             for (Player p : Bukkit.getOnlinePlayers()) {
-                String r = rank(p), name = order.indexOf(r) + r; // nome do time ordena o TAB
+                // um time por jogador: o prefixo leva o cargo e a [TAG] do clan colada no nick (em cima da cabeça); o nome ordena o TAB
+                String r = rank(p), name = String.format("%02d", order.indexOf(r)) + p.getName();
+                String rankPrefix = Se7ePlay.color(ranks().getString(r + ".prefix")), prefix = rankPrefix + Clans.chatTag(p);
                 Team t = b.getTeam(name);
-                if (t == null) {
-                    t = b.registerNewTeam(name);
-                    String prefix = Se7ePlay.color(ranks().getString(r + ".prefix"));
-                    t.setPrefix(prefix);
-                    t.setColor(nameColor(prefix));
-                }
+                if (t == null) t = b.registerNewTeam(name);
+                if (!prefix.equals(t.getPrefix())) { t.setPrefix(prefix); t.setColor(nameColor(rankPrefix)); } // cor do nick: a do cargo
                 if (!t.hasEntry(p.getName())) t.addEntry(p.getName());
             }
+            for (Team t : new ArrayList<>(b.getTeams())) if (t.getEntries().isEmpty()) t.unregister(); // de quem saiu ou trocou de cargo
             if (b.getObjective("health") == null)
                 b.registerNewObjective("health", Criteria.HEALTH, "§cHealth").setDisplaySlot(DisplaySlot.BELOW_NAME);
             sidebar(viewer, b);
         }
     }
 
+    /**
+     * HUD: cargo, patente, money (igual ao /money), kills e mortes, clan e online. Cada linha é um placar fixo com o
+     * texto por cima, então ela muda no lugar, sem piscar. Desligada pelo /hud (fica salvo), some.
+     */
     static void sidebar(Player viewer, Scoreboard b) {
-        Objective old = b.getObjective("side");
-        if (old != null) old.unregister();
-        Se7ePlay pl = Se7ePlay.plugin;
-        if (showTop) {
-            Objective o = b.registerNewObjective("side", Criteria.DUMMY, "§a§lTop 5");
+        Objective o = b.getObjective("side");
+        if (Se7ePlay.plugin.data.getBoolean("hud-off." + viewer.getUniqueId())) { if (o != null) o.unregister(); return; }
+        if (o == null) {
+            o = b.registerNewObjective("side", Criteria.DUMMY, "§6§l67§e§lPLAY");
             o.setDisplaySlot(DisplaySlot.SIDEBAR);
-            var section = pl.data.getConfigurationSection("balance");
-            if (section == null) return;
-            section.getKeys(false).stream()
-                    .sorted((x, y) -> Double.compare(section.getDouble(y), section.getDouble(x))).limit(5)
-                    .forEach(k -> {
-                        String n = Bukkit.getOfflinePlayer(UUID.fromString(k)).getName();
-                        if (n != null) o.getScore("§f" + n).setScore((int) section.getDouble(k));
-                    });
-        } else {
-            Objective o = b.registerNewObjective("side", Criteria.DUMMY, "§e§lStats");
-            o.setDisplaySlot(DisplaySlot.SIDEBAR);
-            UUID u = viewer.getUniqueId();
-            o.getScore("§fKills").setScore(pl.data.getInt("stats." + u + ".kills"));
-            o.getScore("§fDeaths").setScore(pl.data.getInt("stats." + u + ".deaths"));
-            o.getScore("§fMoney").setScore((int) pl.balance(u));
+            o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
+        }
+        List<String> lines = hud(viewer);
+        for (int i = 0; i < 15; i++) {
+            String entry = "§" + Integer.toHexString(i); // invisível: o que aparece é o texto da linha
+            if (i >= lines.size()) { b.resetScores(entry); continue; }
+            Score s = o.getScore(entry);
+            var text = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(lines.get(i));
+            if (s.getScore() != lines.size() - i || !s.isScoreSet()) s.setScore(lines.size() - i);
+            if (!text.equals(s.customName())) s.customName(text);
         }
     }
 
-    // ===================== RANKUP (minas) =====================
+    static List<String> hud(Player p) {
+        Se7ePlay pl = Se7ePlay.plugin;
+        UUID u = p.getUniqueId();
+        int k = pl.data.getInt("stats." + u + ".kills"), d = pl.data.getInt("stats." + u + ".deaths");
+        String clan = Clans.clanOf(p);
+        return List.of(
+                "§7Farme a sua §6§lAURA",
+                " ",
+                "§fCargo: " + prefix(p).trim(),
+                "§fPatente: " + rankupName(rankupIndex(p)),
+                "§fMoney: §a" + Se7ePlay.money(pl.balance(u)),
+                " ",
+                "§fKills: §a" + k + "  §fMortes: §c" + d,
+                "§fK/D: §e" + String.format(Locale.ROOT, "%.2f", d == 0 ? k : (double) k / d),
+                "§fClan: " + (clan == null ? "§7nenhum" : Clans.tag(clan)),
+                " ",
+                "§fOnline: §a" + Bukkit.getOnlinePlayers().size() + "§7/" + Bukkit.getMaxPlayers(),
+                " ",
+                "§8/hud esconde o placar");
+    }
+
+    static boolean cmdHud(Player p) {
+        String key = "hud-off." + p.getUniqueId();
+        boolean off = !Se7ePlay.plugin.data.getBoolean(key);
+        Se7ePlay.plugin.data.set(key, off ? true : null);
+        Se7ePlay.plugin.save();
+        sidebar(p, p.getScoreboard());
+        p.sendMessage(off ? "§7HUD desligada. Digite §f/hud §7pra ligar de novo." : "§aHUD ligada.");
+        return true;
+    }
+
+
+    // ===================== RANKUP (patentes; algumas minas pedem uma mínima) =====================
 
     static List<Map<?, ?>> rankups() { return Se7ePlay.plugin.getConfig().getMapList("rankup"); }
 
@@ -174,19 +215,20 @@ final class Board {
     }
 
     static boolean cmdRanks(Player p) {
-        p.sendMessage("§6===== §eRanks §6=====");
+        p.sendMessage("§6===== §ePatentes §6=====");
         int mine = rankupIndex(p);
         for (int i = 0; i < rankups().size(); i++)
             p.sendMessage((i == mine ? "§a> " : "§7  ") + rankupName(i) + " §7- " + (i == 0 ? "inicial" : Se7ePlay.money(rankupPrice(i))));
-        p.sendMessage("§7Use /rankup para subir. Mina de Lapis pede o rank " + rankupName(rankupIndex("lapis")) + "§7.");
+        p.sendMessage("§7Use /rankup para subir: cada patente vende 2% mais caro.");
         return true;
     }
 
-    /** A cada 10 s troca entre Top 5 e Stats. */
+    /** HUD a cada 2 s (money, kills...); times e TAB a cada 30 s (e na hora quando muda cargo/clan). */
     static void start() {
         Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, () -> {
-            showTop = !showTop;
-            refreshAll();
-        }, 200, 200);
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (p.getScoreboard() != Bukkit.getScoreboardManager().getMainScoreboard()) sidebar(p, p.getScoreboard());
+        }, 40, 40);
+        Bukkit.getScheduler().runTaskTimer(Se7ePlay.plugin, Board::refreshAll, 600, 600);
     }
 }

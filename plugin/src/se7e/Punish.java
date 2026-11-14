@@ -41,7 +41,7 @@ final class Punish {
     }
 
     static void announce(String text) {
-        Bukkit.broadcastMessage("§c[Se7ePlay] " + text);
+        Bukkit.broadcastMessage("§c[67Play] " + text);
         Database.log("punish", null, null, null, text);
     }
 

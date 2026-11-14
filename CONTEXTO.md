@@ -52,12 +52,15 @@ Os prints de comparação ficam em `prints/`: `*-original-2014.jpg` é o vídeo,
 ### O que o dono descreveu de memória (vale mais que o vídeo)
 
 - **Spawn de quartzo branco** e a **loja é verde**.
-- **Machado do Raio**: solta raio de acordo com os hits, **não pode ser sempre**.
-- **Espada de Flechas**: segurando o botão direito sai uma sequência de **32 flechas**, depois **20 s de recarga**.
+- **Machado do Thor** (id `raio`): solta raio de acordo com os hits, **não pode ser sempre**.
+- **Espada de Flechas**: segurando o botão direito sai uma sequência de **64 flechas** (2 por clique, ~10/s), depois **20 s de recarga**. A recarga é **de cada espada**, não de todas do inventário.
 - **Espada Platina**.
-- **Espada Terremoto**: uma onda de **5×5 corre 20 blocos** pelo chão; quem é pego **voa para o lado**, longe. **Sem cooldown**.
+- **Espada Terremoto**: uma onda de **5 de largura (o meio na mira e 2 para cada lado) corre até 100 blocos** pelo chão (para antes se bater numa parede); quem é pego **voa para o lado**, longe. **0,5 s de recarga por espada** (`/se7e delay terremoto <s>` muda) e sem barulho de TNT (só o som do chão quebrando).
+- **Flechas e Terremoto** só funcionam onde tem PvP ou no mundo das plots; na plot o terremoto joga a pessoa e **ninguém toma dano de queda**. Onde não tem PvP **ninguém perde fome**.
+- O **beacon do spawn** dá **Velocidade** (o dono pediu "pressa para correr mais rápido").
+- **Enderchest** abre para Membro no spawn e nas minas.
 - **Espada Anti-Magia** (netherite): eu interpretei assim. O hit tira as poções do inimigo, e quem segura é imune a raio e terremoto. **Confirmar com o dono.**
-- As espadas VIP ficam **bem na frente de quem entra na loja**.
+- As espadas VIP ficam **bem na frente de quem entra na loja**, nas **duas lojas** (normal e VIP). Na loja normal custam **5x** o preço da Loja VIP (`Builder.SPECIALS`).
 - **Minas**: ficam em outro mundo, por causa do lag. O minério é um **bloco em pé em cima do piso**, não um buraco. Tem Mina de Lápis (só lápis) e Mina VIP (só minério bom).
 - PvP **desligado** nas minas normais, onde vale **keep inventory**. Onde tem PvP, dropa tudo.
 - Jogador **não pode sair do mapa**, nem quebrar, colocar ou abrir menu (só staff), a não ser nas minas e na plot dele.
@@ -190,7 +193,7 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
 
 ### Ainda falta (antigo)
 
-- **Espada Anti-Magia**: confirmar o efeito com o dono. Hoje o hit tira as poções do inimigo e quem segura fica imune a raio e terremoto.
+- **Espada Anti-Magia**: confirmar o efeito com o dono. Hoje o hit tira as poções do inimigo e quem tem ela no inventário fica imune a raio e terremoto.
 - **Pagamento real** no site: hoje `STORE_FAKE_PAYMENT=true`.
 - **Testar os `.bat` no Windows**, agora com o FastLogin e o ProtocolLib.
 - **Senha de teste do `wN1212`**: hoje é a que o dono digitou no chat. O `server/senha-teste.txt` está desatualizado, mas o original agora entra sem senha.
@@ -204,6 +207,27 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
 - "quem tiver mine original não precisa de login, pois vai está logado na microsoft"
 - "o portal da mina pvp não está igual, o portal é meio circular"
 - "a mina pvp ainda nao está igual ao video, por favor ajuste"
+
+## 6b. Sessão no Windows (10/10/2026, tarde): o que mudou e foi testado
+
+Rodou tudo no Windows (Java 25 Temurin, MySQL no Docker do WSL, launcher oficial com o dono logado). Testes por bot (mineflayer) e no cliente do dono.
+
+- **Os 25 portais**: bot passou em todos (25/25).
+- **Mina PvP refeita** pelo vídeo `YSLRCVR6IYo` (medida pelo F3 do vídeo) e pelo desenho do dono:
+  - campo de 101x101 com **40 de fundo**, muros de quartzo com glowstone **até o limite do mundo**;
+  - **chegada de lado** no meio do corredor (baús do fim à esquerda, loja à direita), corredor com parede de vidro e glowstone do lado do campo;
+  - escada de tijolo (3 de altura livre, com 2 a cabeça batia) até a passarela, que fica **na mesma altura até o muro** (sem degrau) com **borda de concreto vermelho** (ainda sem PvP; passou dela e caiu no campo: "Passo daki PvP on");
+  - **sem PvP** na chegada/corredor/passarela (`mina-pvp`), PvP só no campo (`campo-pvp`);
+  - **saída só pelo fundo**: alçapão na altura da cabeça e túnel de 1 bloco (**só passa deitado**: entra, fecha o alçapão e engatinha até a água); leva pro "7" do letreiro **SE7EPLAY / MINA PVP** e a pessoa cai na passarela **sem dano de queda**;
+  - dentro do campo `/spawn`, `/warp` e `/home` não funcionam.
+- **Portal da Mina PvP no saguão**: água embutida na parede com o meio círculo desenhado por lajes saindo da parede (sg0 3:53, OSG 7:00).
+- **Mina de Lápis** (vídeo `zWIn_uN32ok`), **Mina Principal** (portal de ferro; pedra, redstone, quartzo e carvão; piso de lã vermelha com listras de glowstone) e **Mina de Areia** nova.
+- **Warps sem hífen**: `minapvp`, `minalapis`, `minaprincipal`, `minamadeira`, `minavip`, `minaareia`.
+- **Loja principal nova**: corredores com ~170 blocos (um tipo por lado de prateleira), placas em **triângulo 1 / 16-32-64**, armas especiais e maçãs na frente; nome das armas na placa igual ao do item. Loja VIP com poções e maçãs.
+- **Armas**: VIP7 (ex-Flechas, 64 flechas, recarga de 20 s **por espada**), **Machado do Thor** (ex-Raio), Terremoto (onda de 5 de largura até 100 blocos ou até a parede, **joga reto pra cima**, 0,5 s por espada, sem som de TNT, morte da queda conta pra quem soltou). Anti-Magia protege **segurando na mão**. `/se7e delay <arma> <s>`.
+- **Combate**: 30 s, aviso ao entrar/sair, **barra no topo** com o tempo, deslogou em combate perde os itens, sem `/spawn` em combate.
+- **Outros**: nunca dá fome; beacon do spawn com Velocidade (embutido no piso, como o dono deixou); teto de vidro no spawn; enderchest e `/enderchest` para todos; `/visao` (visão noturna nas minas); `/construir` (nem a staff mexe sem ligar); "Você não tem permissão"; `/fly` só na plot e `/fly-staff`; tag de clan colorida no TAB; venda de cacto e peixe.
+- **Bots de teste** (scripts no scratchpad do Windows, não estão no git): clans BOA/BLOOD/ZIKA full netherite com armas VIP, mineradores full diamante/ferro e o `Se7eLixeiro`. Nicks como `BOA_Bot1` são contas originais e o FastLogin barra; use `Se7e...`.
 
 ## 7. Windows
 

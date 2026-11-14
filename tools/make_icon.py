@@ -1,9 +1,9 @@
-"""Gera o server-icon.png (64x64) do Se7ePlay em pixel art: SE7E verde / PLAY branco com sombra."""
+"""Gera o server-icon.png (64x64) do 67Play em pixel art: 67 dourado grande / PLAY amarelo, com sombra."""
 import struct, sys, zlib
 
 FONT = {
     'S': [".XXX", "X...", ".XX.", "...X", "XXX."], 'E': ["XXX", "X..", "XX.", "X..", "XXX"],
-    '7': ["XXX", "..X", ".X.", ".X.", ".X."], 'P': ["XXX.", "X..X", "XXX.", "X...", "X..."],
+    '7': ["XXX", "..X", ".X.", ".X.", ".X."], '6': ["XXX", "X..", "XXX", "X.X", "XXX"], 'P': ["XXX.", "X..X", "XXX.", "X...", "X..."],
     'L': ["X..", "X..", "X..", "X..", "XXX"], 'A': [".XX.", "X..X", "XXXX", "X..X", "X..X"],
     'Y': ["X.X", "X.X", ".X.", ".X.", ".X."],
 }
@@ -16,15 +16,15 @@ for y in range(SIZE):
         corner = min(x, SIZE - 1 - x) + min(y, SIZE - 1 - y)
         if corner < 3:
             continue
-        g = 26 + y // 3
-        img[y][x] = (12, g, 16, 255)
+        g = 12 + y // 4
+        img[y][x] = (20 + y // 3, g, 30 + y // 2, 255)  # roxo escuro (a aura)
 
 
 def width(text):
     return sum(len(FONT[c][0]) for c in text) + len(text) - 1
 
 
-def draw(text, top, color):
+def draw(text, top, color, SCALE=SCALE):
     x0 = (SIZE - width(text) * SCALE) // 2
     for shadow, col in ((1, (0, 0, 0, 255)), (0, color)):
         x = x0
@@ -42,8 +42,8 @@ def draw(text, top, color):
             x += (len(glyph[0]) + 1) * SCALE
 
 
-draw("SE7E", 12, (85, 255, 85, 255))
-draw("PLAY", 35, (255, 255, 255, 255))
+draw("67", 6, (255, 170, 0, 255), 5)
+draw("PLAY", 40, (255, 255, 85, 255))
 
 raw = b''.join(b'\x00' + b''.join(struct.pack('4B', *p) for p in row) for row in img)
 def chunk(tag, data):
