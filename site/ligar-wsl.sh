@@ -4,5 +4,5 @@ if (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null; then echo "O site já está no 
 mkdir -p "$HOME/.config/67play-php"
 printf 'opcache.enable_cli=1\nopcache.validate_timestamps=1\nopcache.revalidate_freq=2\nopcache.memory_consumption=256\nopcache.max_accelerated_files=50000\n' > "$HOME/.config/67play-php/99-site.ini"
 export PHP_INI_SCAN_DIR=":$HOME/.config/67play-php"
-cd /mnt/c/Users/edsu/Desktop/Servidor/se7eplay/site || exit 1
+cd "$(dirname "$0")" || exit 1
 exec php artisan serve --host=0.0.0.0 --port=8000

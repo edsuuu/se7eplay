@@ -118,7 +118,7 @@ A loja abre em http://localhost:8000.
 
 - **Configuração do servidor**: `server/plugins/Se7ePlay/config.yml` (cargos, rankup, minas, armas, pacotes VIP, MySQL).
 - **Dados** (senhas, money, warps, plots): `server/plugins/Se7ePlay/data.yml`.
-- **Site**: `site/.env` (`STORE_FAKE_PAYMENT=true` deixa o pagamento simulado).
+- **Site**: `site/.env` (`STORE_FAKE_PAYMENT=true` deixa o pagamento simulado; com `APP_ENV=production` isso não vale e o pedido fica pendente).
 
 ## Dono: dinheiro e itens para você mesmo
 
