@@ -62,6 +62,7 @@
         --emerald: #167a3c;
         --emerald-light: #37b566;
         --emerald-dark: #0b4a22;
+        --focus: #a85a00;
         --tier: var(--emerald);
         --tier-text: var(--emerald);
     }
@@ -72,6 +73,7 @@
         --ink: #f4ecdf;
         --muted: #bba89c;
         --line: #46303a;
+        --focus: var(--color-gold);
 
         --color-accent: #3fd874;
         --color-accent-content: #3fd874;
@@ -98,7 +100,7 @@
     }
 
     :focus-visible {
-        outline: 4px solid var(--color-gold);
+        outline: 4px solid var(--focus);
         outline-offset: 2px;
     }
 

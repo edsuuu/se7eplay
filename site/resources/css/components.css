@@ -287,6 +287,9 @@
 
 input[data-flux-control] {
     border-width: 3px !important;
+}
+
+input[data-flux-control]:not(:focus) {
     box-shadow: none !important;
 }
 
