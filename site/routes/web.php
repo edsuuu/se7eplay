@@ -10,4 +10,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
 
+if (app()->isLocal()) {
+    Route::view('design-system', 'design-system')->name('design-system');
+}
+
 require __DIR__.'/settings.php';
