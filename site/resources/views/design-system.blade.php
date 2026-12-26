@@ -53,7 +53,7 @@
 
         <h2 class="pixel-text mt-20 text-5xl">Portal e chat</h2>
         <div class="mt-6 grid items-center gap-10 md:grid-cols-2">
-            <div class="portal portal-frame max-w-md"><div class="portal"><img src="/images/pvp.jpg" alt=""></div></div>
+            <div class="max-w-md"><div class="portal portal-frame"><div class="portal"><img src="/images/pvp.jpg" alt=""></div></div></div>
             <p class="chat" data-tier="ouro"><span class="text-(--tier)">[Ouro] Steve</span>: bora x1</p>
         </div>
 
