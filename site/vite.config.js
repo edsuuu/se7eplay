@@ -21,6 +21,13 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    build: {
+        rolldownOptions: {
+            output: {
+                comments: { legal: true },
+            },
+        },
+    },
     server: {
         cors: true,
         watch: {

@@ -51,6 +51,7 @@ export class SpawnScene {
         this.resize();
         this.canvas.addEventListener('webglcontextlost', () => {
             this.stage.removeAttribute('data-ready');
+            this.stage.dataset.failed = '';
             cancelAnimationFrame(this.frame);
             this.frame = -1;
         });

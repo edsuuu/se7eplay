@@ -1,6 +1,9 @@
 <x-layout title="Loja VIP" layout="store">
     @push('scripts')
         @vite('resources/js/store.js')
+        <script type="module">
+            import(@js(Vite::asset('resources/js/store.js'))).catch(() => document.querySelector('[data-spawn]').dataset.failed = '');
+        </script>
     @endpush
 
     <x-store.header />

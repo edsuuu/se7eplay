@@ -41,8 +41,9 @@ def check(name, condition, detail=''):
         problems.append(f'{name}: {detail}')
 
 
-def new_page(browser, size, scheme='light', motion='reduce', state=None):
-    context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme=scheme, reduced_motion=motion, storage_state=state)
+def new_page(browser, size, scheme='light', motion='reduce', state=None, script=True):
+    context = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme=scheme, reduced_motion=motion, storage_state=state,
+                                  java_script_enabled=script)
     page = context.new_page()
     page.on('pageerror', lambda error: problems.append(f'{page.url}: erro de script: {error}'))
     page.on('response', lambda response: check(response.url, response.status < 400, f'resposta {response.status}'))
@@ -73,6 +74,8 @@ def guest_screens(browser, size, scheme):
     page = new_page(browser, size, scheme)
     open_page(page, '/')
     shoot(page, f'loja-{tag}')
+    zoom = page.evaluate("Math.max(...[...document.querySelectorAll('.portal-frame img')].map((image) => Math.max(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight)))")
+    check(f'loja-{tag}', zoom <= 1, f'foto do jogo ampliada {zoom:.2f}x')
     page.get_by_role('button', name='Escolher VIP Ouro').click()
     page.get_by_role('button', name='Escolhido VIP Ouro').wait_for()
     page.locator('#nick').fill('a b')
@@ -150,13 +153,32 @@ def scene_screens(browser, size, scheme):
     page.context.close()
 
 
-def fallback_screens(browser, size):
+def fallback_screens(browser, size, name):
     page = new_page(browser, size, motion='no-preference')
+    if name == 'script-falhou':
+        page.route('**/store-*.js', lambda route: route.abort())
     open_page(page, '/')
+    if name == 'contexto-perdido':
+        page.locator('[data-spawn][data-ready]').wait_for(timeout=60_000)
+        page.evaluate("document.querySelector('[data-spawn] canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
     page.locator('[data-spawn][data-failed]').wait_for(timeout=60_000)
-    height = page.evaluate("document.getElementById('topo').offsetHeight")
-    check('sem-webgl', height == size[1], f'a abertura ficou com {height}px')
-    shoot(page, f'sem-webgl-{size[0]}', full=False)
+    page.wait_for_timeout(1000)
+    check_hero(page, size, name)
+    shoot(page, f'{name}-{size[0]}', full=False)
+    page.context.close()
+
+
+def check_hero(page, size, name):
+    height = page.locator('#topo').bounding_box()['height']
+    check(f'{name}-{size[0]}', height == size[1], f'a abertura ficou com {height}px')
+
+
+def scriptless_screens(browser, size):
+    page = new_page(browser, size, motion='no-preference', script=False)
+    open_page(page, '/')
+    check_hero(page, size, 'sem-javascript')
+    page.screenshot(path=SHOTS / f'sem-javascript-{size[0]}.jpg', type='jpeg', quality=82)
+    page.screenshot(path=SHOTS / f'sem-javascript-inteira-{size[0]}.jpg', type='jpeg', quality=82, full_page=True)
     page.context.close()
 
 
@@ -188,16 +210,20 @@ with sync_playwright() as playwright:
             guest_screens(plain, size, scheme)
             account_screens(plain, size, scheme, state)
     keyboard(plain)
+    for size in SIZES:
+        scriptless_screens(plain, size)
 
     scene = playwright.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     for size in SIZES:
         for scheme in ('light', 'dark'):
             scene_screens(scene, size, scheme)
+    fallback_screens(scene, SIZES[2], 'contexto-perdido')
+    fallback_screens(scene, SIZES[2], 'script-falhou')
     scene.close()
 
     blind = playwright.chromium.launch(args=['--disable-3d-apis'])
     for size in (SIZES[0], SIZES[2]):
-        fallback_screens(blind, size)
+        fallback_screens(blind, size, 'sem-webgl')
     blind.close()
 
     clear_packages()
