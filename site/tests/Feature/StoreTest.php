@@ -44,6 +44,7 @@ test('shows the vip store', function (): void {
 test('checkout creates one paid order for the chosen vip', function (): void {
     Livewire::test(Index::class)
         ->call('selectPackage', 'vip-bronze')
+        ->assertDispatched('tier-selected', tier: 'bronze')
         ->set('nick', ' Steve ')
         ->call('checkout')
         ->assertHasNoErrors();

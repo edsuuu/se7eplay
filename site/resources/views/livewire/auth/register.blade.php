@@ -6,7 +6,7 @@
 
     <!-- Session Status -->
     @if (session('status'))
-        <div class="text-center font-medium text-sm text-green-600">
+        <div class="text-center font-medium text-sm text-accent-content">
             {{ session('status') }}
         </div>
     @endif

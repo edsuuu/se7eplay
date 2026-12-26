@@ -1,0 +1,81 @@
+name: telas
+
+# Abre o site num Chromium de verdade, fotografa as telas e confere acessibilidade. As fotos saem no artefato "telas".
+on:
+  pull_request:
+    paths: ['site/**', 'tools/screenshots.py', '.github/workflows/telas.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telas-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  telas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # local abre o /design-system; o banco é criado e jogado fora aqui mesmo.
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8000
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/telas.sqlite
+      TELESCOPE_ENABLED: 'false'
+      PHP_CLI_SERVER_WORKERS: '8'
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: site/package.json
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Preparar o site
+        working-directory: site
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          pnpm install --frozen-lockfile
+          pnpm run build
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          php artisan migrate --force --seed
+
+      - name: Subir o servidor
+        working-directory: site
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 --no-reload > /tmp/serve.log 2>&1 &
+          curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused --output /dev/null http://127.0.0.1:8000/up
+
+      - name: Instalar o Playwright
+        run: |
+          pip install playwright==1.66.1 axe-playwright-python==0.1.9 pyyaml
+          playwright install --with-deps chromium
+
+      - name: Fotografar as telas
+        run: python3 tools/screenshots.py http://127.0.0.1:8000 telas
+
+      - name: Mostrar o erro do servidor
+        if: failure()
+        run: grep -h '\.ERROR:' site/storage/logs/*.log | cut -c1-600 | tail -n 20 || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: telas
+          path: telas
+          retention-days: 14

@@ -1,117 +1,113 @@
-<div x-data="{ isCartVisible: false }" @class(['pb-24 lg:pb-0' => $hasSelection])>
-    <section class="rounded-2xl bg-gradient-to-b from-emerald-950 via-zinc-900 to-zinc-950 px-4 py-8 text-center text-white sm:px-6">
-        <h1 class="font-mono text-4xl font-black tracking-wider drop-shadow-[4px_4px_0_#000] sm:text-6xl sm:tracking-widest">
-            <span class="text-[#ffaa00]">67</span><span>Play</span>
-        </h1>
-        <p class="mt-3 text-zinc-300">FullPvP • Minas PvP • Rankup • Plots • Armas especiais</p>
-        @if ($hasServerIp)
-            <div class="mt-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-white/10 bg-black/40 px-4 py-2 font-semibold">
-                IP: <span class="select-all break-all font-mono text-[#55ff55]">{{ $serverIp }}</span>
-            </div>
-        @endif
-    </section>
+<section id="vip" x-data="{ isCartVisible: false }" class="px-5 pt-20 pb-24 sm:px-10 lg:pt-28">
+    <div class="mx-auto max-w-[88rem]">
+        <div class="lg:max-w-[46%]">
+            <x-sign>VIP</x-sign>
+            <p class="mt-8 max-w-lg text-xl leading-relaxed">Todo VIP paga 30% a menos nas lojas do servidor, entra na Loja VIP, com itens encantados até VII, e usa o <code class="font-pixel text-2xl whitespace-nowrap">/venderautomatico</code>.</p>
+        </div>
 
-    <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
-        <section>
-            <h2 class="mb-2 font-mono text-lg font-bold uppercase tracking-wider text-[#55ff55]">Loja VIP</h2>
-            <p class="mb-4 text-sm text-zinc-300">Todo VIP libera a Loja VIP, com itens encantados até VII, e chega no jogo em segundos.</p>
+        <div class="steps mt-12 grid items-stretch gap-4 sm:grid-cols-2 min-[72rem]:grid-cols-4">
+            @forelse ($cards as $card)
+                <article wire:key="package-{{ $card['id'] }}" data-tier="{{ $card['tier'] }}" @class(['step', 'step-chosen' => $card['isSelected']])>
+                    <div class="step-top">
+                        <x-cube :tier="$card['tier']" />
+                    </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                @forelse ($cards as $card)
-                    <article wire:key="package-{{ $card['id'] }}" @class([
-                        'flex flex-col gap-3 rounded-xl border-2 bg-zinc-900 p-5 text-white',
-                        'border-[#55ff55]' => $card['isSelected'],
-                        'border-white/10' => ! $card['isSelected'],
-                    ])>
-                        <h3 class="text-lg font-bold">{{ $card['name'] }}</h3>
-                        <p class="text-3xl font-black">
-                            {{ $card['price'] }}
-                            <span class="text-sm font-normal text-zinc-400">por {{ $card['duration'] }}</span>
-                        </p>
-                        <ul class="flex-1 list-disc space-y-1 pl-5 text-sm text-zinc-300">
+                    <div class="flex flex-1 flex-col p-6">
+                        <h3 class="pixel-text text-5xl text-(--tier-text)">{{ $card['name'] }}</h3>
+                        <p class="mt-4 text-3xl font-extrabold">{{ $card['price'] }}</p>
+                        <p class="text-muted">{{ $card['duration'] }}</p>
+
+                        <ul class="mt-5 mb-7 flex-1 space-y-2.5 leading-snug">
                             @foreach ($card['perks'] as $perk)
-                                <li>{{ $perk }}</li>
+                                <li class="border-t-2 border-line pt-2.5">{{ $perk }}</li>
                             @endforeach
                         </ul>
+
                         <button type="button" wire:click="selectPackage('{{ $card['id'] }}')" aria-pressed="@json($card['isSelected'])"
-                                @class([
-                                    'min-h-11 cursor-pointer rounded-lg px-4 py-2.5 font-bold',
-                                    'bg-[#55ff55] text-emerald-950 hover:brightness-110' => ! $card['isSelected'],
-                                    'border-2 border-[#55ff55] text-[#55ff55]' => $card['isSelected'],
-                                ])>
+                                @class(['pixel-button', 'pixel-button-tier' => $card['isSelected']])>
                             @if ($card['isSelected'])
-                                Escolhido ✓
+                                <flux:icon.check variant="mini" />
+                                Escolhido
                             @else
                                 Escolher
                             @endif
                             <span class="sr-only">{{ $card['name'] }}</span>
                         </button>
-                    </article>
-                @empty
-                    <p class="text-zinc-300 sm:col-span-2">Loja indisponível no momento, volte em instantes.</p>
-                @endforelse
-            </div>
-        </section>
+                    </div>
+                </article>
+            @empty
+                <p class="text-xl sm:col-span-2">A loja está fora do ar agora. Volte daqui a pouco.</p>
+            @endforelse
+        </div>
 
-        <aside id="carrinho" x-intersect:enter="isCartVisible = true" x-intersect:leave="isCartVisible = false" class="h-fit w-full scroll-mt-6 rounded-xl border border-white/10 bg-zinc-900 p-5 text-white md:mx-auto md:max-w-md lg:sticky lg:top-6 lg:max-w-none">
-            <h2 class="mb-4 font-mono text-lg font-bold uppercase tracking-wider text-[#55ff55]">Seu pedido</h2>
+        @if (count($cards) > 0)
+            <aside id="carrinho" aria-label="Seu pedido" data-tier="{{ $selectedTier }}"
+                   x-intersect:enter.threshold.40="isCartVisible = true" x-intersect:leave.threshold.40="isCartVisible = false"
+                   class="counter mt-4 grid scroll-mt-24 gap-8 p-6 text-white sm:p-10 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-12">
+                <div>
+                    <h3 class="pixel-text chat-shadow text-4xl">Assim no chat</h3>
+                    <p class="chat mt-5">
+                        @if ($hasSelection)
+                            <span class="text-(--tier)">[{{ $selectedTag }}] <span x-text="$wire.nick || 'SeuNick'">SeuNick</span></span>: bora x1
+                        @else
+                            <span class="text-zinc-300" x-text="$wire.nick || 'SeuNick'">SeuNick</span>: bora x1
+                        @endif
+                    </p>
+                    <p class="mt-4 text-white/80">O VIP chega em segundos, mesmo com você offline.</p>
+                </div>
 
-            @if ($hasSelection)
-                <p class="flex justify-between gap-2 border-b border-white/10 pb-2">
-                    <span>{{ $selectedName }}</span>
-                    <span>{{ $total }}</span>
-                </p>
-            @else
-                <p class="text-sm text-zinc-400">Escolha um VIP para continuar.</p>
-            @endif
+                <div>
+                    <label for="nick" class="pixel-text chat-shadow block text-4xl">Seu nick</label>
+                    <input id="nick" type="text" wire:model.live.blur="nick" maxlength="16" placeholder="Steve"
+                           autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="nick-help nick-error"
+                           @error('nick') aria-invalid="true" @enderror
+                           class="mt-5 min-h-14 w-full border-4 border-[#8d8a86] bg-black px-4 font-pixel text-3xl text-white placeholder:text-white/45 focus:border-gold focus:outline-none">
+                    <p id="nick-help" class="mt-3 text-white/80">Igual ao que você usa para entrar no jogo.</p>
+                    @error('nick')
+                        <p id="nick-error" role="alert" class="mt-2 font-semibold text-[#ff9c94]">{{ $message }}</p>
+                    @enderror
+                </div>
 
-            <p class="my-4 flex justify-between text-lg font-bold">
-                <span>Total</span>
-                <span>{{ $total }}</span>
-            </p>
+                <div class="flex flex-col">
+                    <h3 class="pixel-text chat-shadow text-4xl">Total</h3>
+                    <p class="mt-4 text-4xl font-extrabold">{{ $total }}</p>
+                    <p class="mt-1 text-white/80">
+                        @if ($hasSelection)
+                            {{ $selectedName }}
+                        @elseif (! $hasSuccessMessage)
+                            Escolha um VIP para continuar.
+                        @endif
+                    </p>
 
-            <label for="nick" class="mb-1 block text-sm text-zinc-300">Seu nick no Minecraft (exatamente como você entra no jogo)</label>
-            <input id="nick" type="text" wire:model.live.blur="nick" maxlength="16" placeholder="Ex: Steve"
-                   autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="nick-error"
-                   @error('nick') aria-invalid="true" @enderror
-                   class="min-h-11 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 text-white focus:outline-2 focus:outline-[#55ff55]">
-            @error('nick')
-                <p id="nick-error" role="alert" class="mt-2 text-sm text-red-400">{{ $message }}</p>
-            @enderror
+                    <button type="button" wire:click="checkout" wire:loading.attr="disabled" @disabled(! $hasSelection) class="pixel-button mt-6 w-full">
+                        <span wire:loading.remove wire:target="checkout">Pagar</span>
+                        <span wire:loading wire:target="checkout">Enviando pedido</span>
+                    </button>
 
-            @if ($hasSuccessMessage)
-                <p role="status" class="mt-4 rounded-lg bg-emerald-950 p-3 text-sm font-semibold text-[#55ff55]">{{ $successMessage }}</p>
-            @endif
+                    @error('cart')
+                        <p role="alert" class="mt-3 font-semibold text-[#ff9c94]">{{ $message }}</p>
+                    @enderror
 
-            <button type="button" wire:click="checkout" wire:loading.attr="disabled" @disabled(! $hasSelection)
-                    class="mt-4 min-h-11 w-full cursor-pointer rounded-lg bg-[#55ff55] px-4 py-3 font-black text-emerald-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
-                <span wire:loading.remove wire:target="checkout">Pagar</span>
-                <span wire:loading wire:target="checkout">Processando...</span>
-            </button>
+                    @if ($hasSuccessMessage)
+                        <p role="status" class="mt-4 bg-[#0b4a22] p-4 font-semibold">{{ $successMessage }}</p>
+                    @endif
 
-            @error('cart')
-                <p role="alert" class="mt-3 text-sm text-red-400">{{ $message }}</p>
-            @enderror
-
-            @if ($isFakePayment)
-                <p class="mt-4 text-xs text-zinc-400">Pagamento de teste: nenhum valor é cobrado.</p>
-            @endif
-            <p class="mt-2 text-xs text-zinc-400">O VIP é entregue automaticamente no servidor em poucos segundos, mesmo se você estiver offline.</p>
-        </aside>
+                    @if ($isFakePayment)
+                        <p class="mt-4 text-sm text-white/80">Pagamento de teste: nenhum valor é cobrado.</p>
+                    @endif
+                </div>
+            </aside>
+        @endif
     </div>
 
-    <footer class="mt-10 border-t border-white/10 pt-6 text-center text-sm text-zinc-400">
-        <p>© 67Play - Farme a sua AURA @if ($hasServerIp) • IP: <span class="font-mono">{{ $serverIp }}</span> @endif</p>
-        <p class="mt-1">Servidor não oficial, sem vínculo com a Mojang ou a Microsoft.</p>
-    </footer>
-
     @if ($hasSelection)
-        <a href="#carrinho" x-show="! isCartVisible" class="fixed inset-x-0 bottom-0 z-20 flex min-h-16 items-center justify-between gap-3 border-t border-white/10 bg-zinc-950/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white backdrop-blur lg:hidden">
+        <a href="#carrinho" x-show="! isCartVisible" x-cloak data-tier="{{ $selectedTier }}"
+           class="fixed inset-x-0 bottom-0 z-20 flex min-h-18 items-center justify-between gap-3 border-t-4 border-(--tier) bg-zinc-950 px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white sm:px-10">
             <span class="min-w-0">
-                <span class="block truncate font-bold">{{ $selectedName }}</span>
-                <span class="text-sm text-zinc-300">{{ $total }}</span>
+                <span class="pixel-text block truncate text-3xl text-(--tier)">{{ $selectedName }}</span>
+                <span class="font-semibold">{{ $total }}</span>
             </span>
-            <span class="shrink-0 rounded-lg bg-[#55ff55] px-4 py-3 font-bold text-emerald-950">Finalizar</span>
+            <span class="pixel-button min-h-11 shrink-0">Finalizar</span>
         </a>
     @endif
-</div>
+</section>

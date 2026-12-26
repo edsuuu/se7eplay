@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark scheme-dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="67Play - Farme a sua AURA: servidor de Minecraft FullPvP com minas PvP, rankup, plots e armas especiais. Compre seu VIP e receba na hora no jogo." />
-        <meta name="theme-color" content="#0a0a0a" />
-        <meta property="og:image" content="{{ asset('favicon.png') }}" />
+        <meta name="description" content="67Play: servidor FullPvP de Minecraft para as versões atuais, do 1.8 à mais nova. Minas, rankup, plots e armas especiais. Compre seu VIP e receba no jogo em segundos." />
+        <meta name="theme-color" content="#14090e" />
+        <meta property="og:image" content="{{ asset('images/spawn-day.jpg') }}" />
 
         <title>
             {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
@@ -18,20 +18,32 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-        @livewireStyles
-    </head>
-    <body class="min-h-screen bg-zinc-950">
-        @if($layout === 'sidebar')
-            <x-sidebar />
-        @elseif($layout === 'navbar')
-            <flux:header container class="border-b border-zinc-700 bg-zinc-900">
-                <x-app-logo href="{{ route('home') }}" class="min-h-11" wire:navigate />
-            </flux:header>
-        @endif
+        @stack('scripts')
 
-        <flux:main container>
+        @livewireStyles
+        @fluxAppearance
+    </head>
+    <body class="min-h-screen">
+        @if($layout === 'store')
             {{ $slot }}
-        </flux:main>
+        @elseif($layout === 'sidebar')
+            <x-sidebar />
+
+            <flux:header class="border-b-4 border-line bg-surface lg:hidden">
+                <flux:sidebar.toggle icon="bars-2" aria-label="Abrir menu" />
+                <x-app-logo href="{{ route('home') }}" class="ms-2 self-center" />
+                <flux:spacer />
+                <x-theme-toggle />
+            </flux:header>
+
+            <flux:main container>
+                {{ $slot }}
+            </flux:main>
+        @else
+            <x-gate>
+                {{ $slot }}
+            </x-gate>
+        @endif
 
         @livewireScripts
         @fluxScripts

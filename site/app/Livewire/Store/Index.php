@@ -9,6 +9,7 @@ use App\Models\Package;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
@@ -36,6 +37,7 @@ final class Index extends Component
         $this->packageId = $packageId;
         $this->successMessage = '';
         $this->resetErrorBag('cart');
+        $this->dispatch('tier-selected', tier: $this->tier($packageId));
     }
 
     public function updatedNick(): void
@@ -114,6 +116,7 @@ final class Index extends Component
 
         $cards = [];
         $selectedName = '';
+        $selectedTag = '';
         $total = $this->money(0);
 
         foreach ($packages as $package) {
@@ -122,11 +125,13 @@ final class Index extends Component
 
             if ($isSelected) {
                 $selectedName = $package->name;
+                $selectedTag = Str::after($package->name, 'VIP ');
                 $total = $price;
             }
 
             $cards[] = [
                 'id' => $package->id,
+                'tier' => $this->tier($package->id),
                 'name' => $package->name,
                 'price' => $price,
                 'duration' => $package->days.' dias',
@@ -135,17 +140,15 @@ final class Index extends Component
             ];
         }
 
-        $serverIp = config()->string('store.server_ip');
-
         return view('livewire.store.index', [
             'cards' => $cards,
             'selectedName' => $selectedName,
+            'selectedTag' => $selectedTag,
+            'selectedTier' => $this->tier($this->packageId),
             'total' => $total,
             'hasSelection' => $selectedName !== '',
             'hasSuccessMessage' => $this->successMessage !== '',
             'isFakePayment' => config()->boolean('store.fake_payment'),
-            'serverIp' => $serverIp,
-            'hasServerIp' => $serverIp !== '',
         ]);
     }
 
@@ -166,6 +169,11 @@ final class Index extends Component
             'nick.required' => 'Digite seu nick do Minecraft.',
             'nick.regex' => 'Nick inválido: use de 3 a 16 letras, números ou _, sem espaços.',
         ];
+    }
+
+    private function tier(string $packageId): string
+    {
+        return Str::after($packageId, 'vip-');
     }
 
     private function money(float $value): string

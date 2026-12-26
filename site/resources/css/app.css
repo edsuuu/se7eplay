@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
+@import './components.css' layer(components);
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -9,41 +10,111 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-pixel: 'Jersey 10', ui-monospace, monospace;
 
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f5f5f5;
-    --color-zinc-200: #e5e5e5;
-    --color-zinc-300: #d4d4d4;
-    --color-zinc-400: #a3a3a3;
-    --color-zinc-500: #737373;
-    --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
+    --color-zinc-50: #faf6ef;
+    --color-zinc-100: #f3ece1;
+    --color-zinc-200: #e2d7c6;
+    --color-zinc-300: #cbbda8;
+    --color-zinc-400: #a99689;
+    --color-zinc-500: #67534c;
+    --color-zinc-600: #5c4844;
+    --color-zinc-700: #46303a;
+    --color-zinc-800: #2c1a21;
+    --color-zinc-900: #1f1117;
+    --color-zinc-950: #14090e;
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
-    --color-accent-foreground: var(--color-white);
+    --color-red-500: #c4211f;
+    --color-red-600: #a81715;
+
+    --color-paper: var(--paper);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-gold: #ffaa00;
+    --color-sun: #ffff55;
+    --color-wool: #96241f;
+    --color-emerald-block: var(--emerald);
+
+    --color-accent: #0f6630;
+    --color-accent-content: #0f6630;
+    --color-accent-foreground: #ffffff;
+
+    --radius-xs: 0;
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+    --radius-xl: 0;
+    --radius-2xl: 0;
+
+    --ease-drop: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 @layer theme {
+    :root {
+        --paper: #ece4d8;
+        --surface: #faf6ef;
+        --ink: #2a1318;
+        --muted: #66514c;
+        --line: #cbbda8;
+        --emerald: #167a3c;
+        --emerald-light: #37b566;
+        --emerald-dark: #0b4a22;
+        --focus: #a85a00;
+        --tier: var(--emerald);
+        --tier-text: var(--emerald);
+    }
+
     .dark {
-        --color-accent: var(--color-white);
-        --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
+        --paper: #14090e;
+        --surface: #22131a;
+        --ink: #f4ecdf;
+        --muted: #bba89c;
+        --line: #46303a;
+        --focus: var(--color-gold);
+
+        --color-accent: #3fd874;
+        --color-accent-content: #3fd874;
+        --color-accent-foreground: #0a2a15;
     }
 }
 
 @layer base {
-
     *,
     ::after,
     ::before,
     ::backdrop,
     ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+        border-color: var(--line, currentColor);
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background: var(--paper);
+        color: var(--ink);
+    }
+
+    :focus-visible {
+        outline: 4px solid var(--focus);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        ::before,
+        ::after {
+            animation: none !important;
+            transition-duration: 0.01ms !important;
+        }
     }
 }
 
@@ -60,7 +131,3 @@ textarea:focus[data-flux-control],
 select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
 }
-
-/* \[:where(&)\]:size-4 {
-    @apply size-4;
-} */
