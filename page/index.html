@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Se7ePlay: servidor FullPvP de Minecraft com loja VIP em Laravel</title>
+    <meta name="description" content="Servidor FullPvP de Minecraft que existiu em 2013 e 2014, refeito para as versões de hoje: um plugin em Java e uma loja VIP em Laravel. Projeto de fã, sem vínculo com a Mojang ou a Microsoft.">
+    <meta name="color-scheme" content="light dark">
+    <link rel="canonical" href="https://edsuuu.github.io/se7eplay/">
+    <meta property="og:title" content="Se7ePlay">
+    <meta property="og:description" content="Um plugin em Java e uma loja VIP em Laravel para um servidor FullPvP de Minecraft.">
+    <meta property="og:image" content="https://edsuuu.github.io/se7eplay/media/previa.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <link rel="icon" href="favicon.png">
+    <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/page.js"></script>
+</head>
+<body>
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="top">
+        <a class="chat" href="#topo">Se7ePlay</a>
+        <a class="chat" href="https://github.com/edsuuu/se7eplay">Código no GitHub</a>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+        <div class="flight">
+            <div class="stage" data-frames="60">
+                <picture>
+                    <source media="(orientation: portrait) and (prefers-color-scheme: dark)" srcset="media/spawn-noite-retrato.webp" width="810" height="1440">
+                    <source media="(orientation: portrait)" srcset="media/spawn-dia-retrato.webp" width="810" height="1440">
+                    <source media="(prefers-color-scheme: dark)" srcset="media/spawn-noite-paisagem.webp" width="1920" height="1200">
+                    <img src="media/spawn-dia-paisagem.webp" width="1920" height="1200" fetchpriority="high" alt="Cena 3D do spawn: um coliseu de quartzo com faixas de lâmpada, um templo no centro e o portal LOJA no muro, no alto de uma escada.">
+                </picture>
+                <canvas aria-hidden="true" hidden></canvas>
+            </div>
+
+            <section id="topo" class="opening">
+                <div class="opening-row">
+                    <p class="chat-text">Servidor FullPvP de Minecraft que existiu em 2013 e 2014, refeito para as versões de hoje: um plugin em Java e uma loja VIP em Laravel.</p>
+                    <div class="buttons">
+                        <a class="button button-gold" href="https://github.com/edsuuu/se7eplay">Ver o código<span class="wide"> no GitHub</span></a>
+                        <a class="button" href="#instalar">Como instalar</a>
+                    </div>
+                </div>
+                <h1 class="sign" style="--columns: 40">
+                    <picture>
+                        <source media="(max-width: 40rem)" srcset="media/sign-se7e-play.png" width="368" height="240">
+                        <img src="media/sign-se7eplay.png" width="640" height="144" alt="Se7ePlay">
+                    </picture>
+                </h1>
+                <p class="fan">Projeto de fã, sem vínculo com a Mojang ou a Microsoft.</p>
+            </section>
+
+            <ul class="log">
+                <li><p class="chat">A cena usa as medidas com que o plugin constrói o mapa: raio de 45 blocos, muro de 48.</p></li>
+                <li><p class="chat">As texturas desta cena são desenho próprio: 32 blocos de 16 por 16 pixels, gerados por um script em Python.</p></li>
+                <li><p class="chat">Na loja, a cena roda ao vivo no navegador, com three.js. Aqui ela está gravada quadro a quadro, para não pesar.</p></li>
+                <li><p class="chat">No jogo, o portal LOJA leva à loja do servidor. Aqui, leva à loja do site.</p></li>
+            </ul>
+        </div>
+
+        <section id="loja" class="shop">
+            <div class="wrap">
+                <div class="shop-intro">
+                    <h2 class="sign" style="--columns: 21"><img src="media/sign-loja.png" width="336" height="144" alt="Loja"></h2>
+                    <div class="slab">
+                        <p>A loja VIP é um site em Laravel 13 e Livewire 4. A pessoa escolhe o VIP, digita o nick e paga. O pedido vai para o MySQL, o plugin confere a tabela a cada 5 segundos e entrega o cargo dentro do jogo, mesmo com o jogador offline.</p>
+                    </div>
+                    <div class="slab slab-notice">
+                        <h3>Pagamento simulado</h3>
+                        <p>Nenhum meio de pagamento está ligado. Com <code>STORE_FAKE_PAYMENT=true</code>, todo pedido entra como pago e nenhum valor é cobrado.</p>
+                    </div>
+                </div>
+
+                <div class="slab order">
+                    <div class="order-head">
+                        <h3>O caminho de um pedido</h3>
+                        <button class="button" type="button" data-repeat hidden>Repetir</button>
+                    </div>
+                    <p class="order-table">Tabela <code>se7e_orders</code>, com dados de exemplo</p>
+                    <dl class="order-row" data-order data-status="delivered">
+                        <div><dt>id</dt><dd>1</dd></div>
+                        <div><dt>nick</dt><dd>Lia_2014</dd></div>
+                        <div><dt>package</dt><dd>vip-ouro</dd></div>
+                        <div><dt>price</dt><dd>35.00</dd></div>
+                        <div class="order-status"><dt>status</dt><dd data-cell="status">delivered</dd></div>
+                        <div><dt>delivered_at</dt><dd data-cell="delivered">2026-12-26 20:14:07</dd></div>
+                    </dl>
+                    <ol class="order-steps" data-steps>
+                        <li>O site grava o pedido em <code>se7e_orders</code> como <code>paid</code>.</li>
+                        <li>O plugin lê os pedidos pagos a cada 5 segundos e marca <code>delivering</code>, para ninguém entregar duas vezes.</li>
+                        <li>O cargo entra no jogo e o pedido vira <code>delivered</code>, com a hora da entrega.</li>
+                    </ol>
+                    <p class="note">Na conferência manual, o VIP chegou cerca de 2 segundos depois da compra.</p>
+                </div>
+
+                <div class="photos">
+                    <div>
+                        <figure class="photo">
+                            <a href="media/loja-vip-dia.webp">
+                                <picture>
+                                    <source media="(prefers-color-scheme: dark)" srcset="media/loja-vip-noite.webp">
+                                    <img src="media/loja-vip-dia.webp" width="2880" height="3388" loading="lazy" alt="Seção VIP da loja 67Play: quatro pacotes em degraus, Bronze, Prata, Ouro e Diamante, com o Ouro escolhido, e embaixo o painel com a prévia do chat, o nick e o total de R$ 35,00. Abre a foto inteira.">
+                                </picture>
+                            </a>
+                            <figcaption>VIP Ouro escolhido, com a prévia de como o nick aparece no chat. Abra a foto para ver maior.</figcaption>
+                        </figure>
+                        <figure class="photo">
+                            <picture>
+                                <source media="(max-width: 47.99rem)" srcset="media/loja-pago-375.webp" width="670" height="1620">
+                                <img src="media/loja-pago-1440.webp" width="2720" height="774" loading="lazy" alt="Painel do pedido com o aviso verde: VIP Ouro confirmado, chega para Lia_2014 em alguns segundos.">
+                            </picture>
+                            <figcaption>Pedido confirmado.</figcaption>
+                        </figure>
+                        <figure class="photo photo-empty">
+                            <picture>
+                                <source media="(max-width: 47.99rem) and (prefers-color-scheme: dark)" srcset="media/loja-fora-do-ar-noite-375.webp" width="750" height="1092">
+                                <source media="(max-width: 47.99rem)" srcset="media/loja-fora-do-ar-dia-375.webp" width="750" height="1092">
+                                <source media="(prefers-color-scheme: dark)" srcset="media/loja-fora-do-ar-noite-1440.webp">
+                                <img src="media/loja-fora-do-ar-dia-1440.webp" width="2880" height="1164" loading="lazy" alt="Seção VIP com o texto: a loja está fora do ar agora, volte daqui a pouco.">
+                            </picture>
+                            <figcaption>Sem pacotes no banco, a loja avisa que está fora do ar.</figcaption>
+                        </figure>
+                    </div>
+                    <div>
+                        <figure class="photo">
+                            <picture>
+                                <source media="(prefers-color-scheme: dark)" srcset="media/loja-celular-noite.webp">
+                                <img src="media/loja-celular-dia.webp" width="750" height="1624" loading="lazy" alt="Loja no celular com o cartão do VIP Ouro escolhido e a barra Finalizar presa embaixo.">
+                            </picture>
+                            <figcaption>No celular, o pedido fica numa barra presa ao pé da tela.</figcaption>
+                        </figure>
+                        <figure class="photo">
+                            <img src="media/loja-nick-errado.webp" width="670" height="1540" loading="lazy" alt="Painel do pedido no celular com o nick a b recusado e o aviso em vermelho embaixo do campo.">
+                            <figcaption>Nick fora do padrão do jogo.</figcaption>
+                        </figure>
+                    </div>
+                </div>
+
+                <p class="slab lead">Os quatro VIPs valem 30 dias. Preços e vantagens vêm do <code>config.yml</code> do plugin. Nas telas, o nome que aparece é 67Play.</p>
+            </div>
+        </section>
+
+        <section id="pvp" class="pvp">
+            <div class="wrap">
+                <div class="pvp-intro">
+                    <h2 class="sign" style="--columns: 19"><img src="media/sign-pvp.png" width="304" height="144" loading="lazy" alt="PvP"></h2>
+                    <p class="lead">O combate é o do Minecraft 1.5.2 num servidor Paper atual: sem recarga de ataque, sem escudo, sem golpe em área e sem totem. Tudo roda no servidor; o jogador não instala mod.</p>
+                </div>
+
+                <dl class="figures">
+                    <div>
+                        <dt>1.8 <small>a</small> 26.3</dt>
+                        <dd>Clientes 1.8.8, 1.12.2, 1.21.4 e 26.3 entraram nos testes, com ViaVersion, ViaBackwards e ViaRewind. Conta original ou pirata.</dd>
+                    </div>
+                    <div>
+                        <dt>30 s</dt>
+                        <dd>Deu ou levou um hit, são 30 segundos em combate. Quem desloga nesse tempo perde os itens.</dd>
+                    </div>
+                    <div>
+                        <dt>50</dt>
+                        <dd>Dollars por kill, a moeda do jogo.</dd>
+                    </div>
+                </dl>
+
+                <h3>As cinco armas especiais</h3>
+                <dl class="weapons">
+                    <div style="--name: #ffaa00">
+                        <dt><b>100 <small>blocos</small></b> <span>Espada Terremoto</span></dt>
+                        <dd>Uma onda de 5 blocos de largura corre até 100 blocos pelo chão, ou até bater numa parede, e joga para o alto quem estiver no caminho.</dd>
+                    </div>
+                    <div style="--name: #ffff55">
+                        <dt><b>50%</b> <span>Machado do Thor</span></dt>
+                        <dd>Metade dos hits, em média, chama um raio no inimigo. O botão direito solta outro onde a mira estiver, a até 40 blocos, de 3 em 3 segundos.</dd>
+                    </div>
+                    <div style="--name: #55ffff">
+                        <dt><b>64 <small>flechas</small></b> <span>VIP7</span></dt>
+                        <dd>Segurando o botão direito, saem 64 flechas em sequência. Depois são 20 segundos de recarga, contados em cada espada.</dd>
+                    </div>
+                    <div style="--name: #ff77ff">
+                        <dt><b>0 <small>poções</small></b> <span>Espada Anti-Magia</span></dt>
+                        <dd>O hit tira as poções do inimigo. Quem segura a espada não é atingido por raio nem por terremoto.</dd>
+                    </div>
+                    <div style="--name: #ffffff">
+                        <dt><b>3 <small>segundos</small></b> <span>Espada Platina</span></dt>
+                        <dd>Afiação X. Cada hit tem 30% de chance de deixar o inimigo lento e fraco por 3 segundos.</dd>
+                    </div>
+                </dl>
+                <p class="note">Terremoto, flechas e o raio do botão direito só funcionam onde há PvP ou nas plots. Os números ficam no <code>config.yml</code>.</p>
+            </div>
+        </section>
+
+        <section id="mapa" class="map">
+            <div class="panel">
+                <h2 class="sign" style="--columns: 24"><img src="media/sign-mapa.png" width="384" height="144" loading="lazy" alt="Mapa"></h2>
+                <p class="lead">O mapa não é um arquivo salvo. O comando <code>se7e build</code>, no console, constrói tudo: o coliseu do spawn, a loja, a sala de portais, a arena e as minas. São mais de 1.700 linhas em <code>Builder.java</code>.</p>
+
+                <div class="twice">
+                    <h3>As mesmas medidas, duas vezes</h3>
+                    <figure>
+                        <figcaption>Builder.java, no plugin</figcaption>
+                        <pre class="chat-text"><code>static final int R = 45, WALL = 48; // raio e altura do coliseu</code></pre>
+                    </figure>
+                    <figure>
+                        <figcaption>spawn-world.js, na loja</figcaption>
+                        <pre class="chat-text"><code>const RADIUS = 45;
+const WALL = 48;</code></pre>
+                    </figure>
+                    <p>O plugin constrói o spawn no jogo. A loja reconstrói o mesmo spawn no navegador, em <code>spawn-world.js</code>. Nada sincroniza os dois: se um mudar, o outro tem de mudar junto.</p>
+                </div>
+
+                <div class="alphabet">
+                    <div>
+                        <h3>16 sinais</h3>
+                        <p>Os letreiros são escritos em blocos, com letras de 5 de altura. O plugin conhece 16 sinais: A, E, I, J, L, M, N, O, P, R, S, T, V, Y, 6 e 7. Os títulos desta página usam só eles.</p>
+                        <pre class="chat-text"><code>Map.entry('A', new String[]{
+    ".XX.",
+    "X..X",
+    "XXXX",
+    "X..X",
+    "X..X"})</code></pre>
+                    </div>
+                    <p class="sign" style="--columns: 42"><img src="media/sign-alfabeto.png" width="672" height="240" loading="lazy" alt="Os 16 sinais montados com blocos de ouro sobre lã vermelha."></p>
+                </div>
+
+                <div class="textures">
+                    <img src="media/blocks.png" width="128" height="64" loading="lazy" alt="As 32 texturas em quatro fileiras de oito: quartzo, lâmpada, tijolos, grama, madeira, lã, metais, água, vidro, baú e outras.">
+                    <div>
+                        <h3>32 texturas</h3>
+                        <p><code>tools/make_blocks.py</code> desenha as 32 texturas usadas na cena e na loja. É Python puro, sem biblioteca de imagem.</p>
+                    </div>
+                </div>
+
+                <p class="more">Além do mapa, o plugin cuida de login com senha, cargos, minas que se refazem a cada 10 minutos, rankup, lojas de placa, clans, plots, punições e registro em MySQL. São 15 arquivos Java, compilados com <code>javac</code>, sem Maven nem Gradle.</p>
+            </div>
+        </section>
+
+        <section id="testes" class="tests">
+            <div class="wrap">
+                <h2 class="sign" style="--columns: 29"><img src="media/sign-testes.png" width="464" height="144" loading="lazy" alt="Testes"></h2>
+                <div class="tests-columns">
+                    <div>
+                        <h3>Conferido</h3>
+                        <p class="lead">No GitHub Actions, um Chromium abre a loja em 375, 768 e 1440 px, no claro e no escuro, e reprova estouro lateral, erro de script, falha grave de acessibilidade e campo sem anel de foco.</p>
+                        <p class="lead">Dentro do jogo, em outubro de 2026, com bots e com o cliente de verdade: os portais que existiam levaram ao lugar certo, a proteção segurou o mapa, a Mina VIP só abriu do VIP Prata para cima, e a compra no site entregou o cargo.</p>
+                        <p><a href="https://github.com/edsuuu/se7eplay/blob/feat/servidor-se7eplay/CONTEXTO.md">Histórico e pendências no CONTEXTO.md</a></p>
+                    </div>
+                    <div>
+                        <h3>Limites</h3>
+                        <ul class="limits">
+                            <li>O pagamento é simulado.</li>
+                            <li>O plugin não tem teste automático: o que está nesta seção sobre o jogo foi conferido à mão e com bots.</li>
+                            <li>O mapa cresceu depois desse teste. Os portais novos não têm teste registrado.</li>
+                            <li>O servidor já rodou no Windows, mas não há teste registrado dos arquivos <code>.bat</code>.</li>
+                            <li>Os testes da loja existem no repositório, mas não rodam no GitHub Actions.</li>
+                            <li>O spawn da loja repete as medidas do plugin à mão.</li>
+                            <li>O repositório não aponta para um servidor público: para jogar, é preciso subir o seu.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="instalar" class="install">
+            <div class="wrap">
+                <h2 class="sign" style="--columns: 40"><img src="media/sign-instalar.png" width="640" height="144" loading="lazy" alt="Instalar"></h2>
+                <p class="lead">Você precisa de Java 25 ou mais novo. Para a loja, também de PHP 8.4, Composer, Node com pnpm e MySQL.</p>
+                <ol class="install-steps">
+                    <li>
+                        <p>No Windows, dê dois cliques no arquivo abaixo. Ele baixa o Paper e os plugins, pergunta sobre o EULA e compila o plugin.</p>
+                        <pre class="chat"><code>setup-windows.bat</code></pre>
+                    </li>
+                    <li>
+                        <p>Ligue o MySQL e crie o banco.</p>
+                        <pre class="chat"><code>CREATE DATABASE se7eplay;</code></pre>
+                    </li>
+                    <li>
+                        <p>Ligue o servidor com <code>server/start.bat</code>. Quando aparecer <code>Done</code>, digite no console:</p>
+                        <pre class="chat"><code>list
+se7e build</code></pre>
+                        <p>O <code>list</code> vai antes porque o primeiro comando às vezes falha. Depois, confira usuário e senha do MySQL em <code>server/plugins/<wbr>Se7ePlay/<wbr>config.yml</code>, criado nessa primeira vez. Se mudar algo, digite <code>stop</code> e ligue de novo.</p>
+                    </li>
+                    <li>
+                        <p>Loja: dentro de <code>site/</code>, rode <code>composer setup</code>. Ele cria o <code>site/.env</code>: confira ali usuário e senha do MySQL antes de seguir. No fim, <code>http://localhost:8000</code> abre a loja.</p>
+                        <pre class="chat"><code>composer setup
+php artisan migrate
+start.bat</code></pre>
+                    </li>
+                </ol>
+                <p>No Mac e no Linux, os passos estão no <a href="https://github.com/edsuuu/se7eplay/blob/feat/servidor-se7eplay/COMO-RODAR.md">COMO-RODAR.md</a>.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="foot">
+        <div class="wrap">
+            <p>Se7ePlay é um projeto de fã. Não é um produto oficial do Minecraft e não tem vínculo com a Mojang nem com a Microsoft. As imagens desta página são da cena 3D e da loja do projeto, com texturas próprias. A cena usa three.js (MIT); as letras são <a href="fonts/OFL-Jersey10.txt">Jersey 10</a> e <a href="fonts/OFL-HankenGrotesk.txt">Hanken Grotesk</a> (SIL OFL 1.1).</p>
+        </div>
+    </footer>
+</body>
+</html>

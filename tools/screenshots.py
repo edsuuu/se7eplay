@@ -199,41 +199,46 @@ def keyboard(browser):
     page.context.close()
 
 
-SHOTS.mkdir(parents=True, exist_ok=True)
-seed_packages()
+def main():
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    seed_packages()
 
-with sync_playwright() as playwright:
-    plain = playwright.chromium.launch()
-    state = sign_in(plain)
-    for size in SIZES:
-        for scheme in ('light', 'dark'):
-            guest_screens(plain, size, scheme)
-            account_screens(plain, size, scheme, state)
-    keyboard(plain)
-    for size in SIZES:
-        scriptless_screens(plain, size)
+    with sync_playwright() as playwright:
+        plain = playwright.chromium.launch()
+        state = sign_in(plain)
+        for size in SIZES:
+            for scheme in ('light', 'dark'):
+                guest_screens(plain, size, scheme)
+                account_screens(plain, size, scheme, state)
+        keyboard(plain)
+        for size in SIZES:
+            scriptless_screens(plain, size)
 
-    scene = playwright.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-    for size in SIZES:
-        for scheme in ('light', 'dark'):
-            scene_screens(scene, size, scheme)
-    fallback_screens(scene, SIZES[2], 'contexto-perdido')
-    fallback_screens(scene, SIZES[2], 'script-falhou')
-    scene.close()
+        scene = playwright.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        for size in SIZES:
+            for scheme in ('light', 'dark'):
+                scene_screens(scene, size, scheme)
+        fallback_screens(scene, SIZES[2], 'contexto-perdido')
+        fallback_screens(scene, SIZES[2], 'script-falhou')
+        scene.close()
 
-    blind = playwright.chromium.launch(args=['--disable-3d-apis'])
-    for size in (SIZES[0], SIZES[2]):
-        fallback_screens(blind, size, 'sem-webgl')
-    blind.close()
+        blind = playwright.chromium.launch(args=['--disable-3d-apis'])
+        for size in (SIZES[0], SIZES[2]):
+            fallback_screens(blind, size, 'sem-webgl')
+        blind.close()
 
-    clear_packages()
-    for size in (SIZES[0], SIZES[2]):
-        page = new_page(plain, size)
-        open_page(page, '/')
-        page.locator('#vip').scroll_into_view_if_needed()
-        shoot(page, f'loja-vazia-{size[0]}')
-        page.context.close()
-    plain.close()
+        clear_packages()
+        for size in (SIZES[0], SIZES[2]):
+            page = new_page(plain, size)
+            open_page(page, '/')
+            page.locator('#vip').scroll_into_view_if_needed()
+            shoot(page, f'loja-vazia-{size[0]}')
+            page.context.close()
+        plain.close()
 
-print('\n'.join(dict.fromkeys(problems)) or 'Nenhum problema.')
-sys.exit(1 if problems else 0)
+    print('\n'.join(dict.fromkeys(problems)) or 'Nenhum problema.')
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == '__main__':
+    main()

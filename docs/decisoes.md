@@ -7,3 +7,8 @@
 - **Licença do three.js** fica no próprio pacote gerado, pelo comentário legal que o Vite removia.
 - **Telas conferidas no GitHub Actions** (`telas.yml`), com os pacotes reais de `plugin/config.yml` num banco SQLite descartável.
 - **`/design-system` só abre com `APP_ENV=local`.**
+- **Página do projeto sem 3D ao vivo.** `page/` mostra a cena da loja gravada em quadros, que a rolagem passa. Não esquenta o computador; custa cerca de 14 MB no repositório, dos quais 12 MB são os quadros do voo.
+- **Títulos da página** usam só os 16 sinais de `Builder.FONT`, montados por `tools/page_signs.py`. O workflow `pagina` falha se a fonte do plugin mudar e os letreiros não.
+- **Imagens da página** saem do workflow `telas` disparado à mão (`gh workflow run telas.yml`), no artefato `pagina-midia`. Quem baixa olha e grava em `page/media`. A prévia de link, `previa.jpg`, é um recorte de 1200x630 do primeiro quadro, em JPG porque nem todo serviço aceita WebP. Nenhum print do jogo entra na página.
+- **Nome na página.** Se7ePlay no texto; 67Play só nas fotos da loja, até o dono escolher um dos dois. O pedido de exemplo usa o nick inventado `Lia_2014`.
+- **A página segue o claro e o escuro do sistema**, sem botão.
