@@ -93,6 +93,9 @@ def static_files():
     for tag in re.findall(r'<img[^>]+>', html):
         check('imagens', all(re.search(rf'\s{name}="[^"]+"', tag) for name in ('alt', 'width', 'height')), tag)
 
+    preview = PAGE / re.search(r'og:image" content="https://edsuuu.github.io/se7eplay/([^"]+)"', html).group(1)
+    check('prévia', preview.suffix == '.jpg' and Image.open(preview).size == (1200, 630), f'{preview.name} não é JPG de 1200x630')
+
     text = re.sub(r'<head>.*?</head>|<[^>]+>', ' ', html, flags=re.S)
     check('texto', all(word in text for word in ('simulado', 'Mojang', 'Microsoft')), 'falta um aviso')
     check('texto', text.count('67Play') <= 1 and 'Skyblock' not in text, 'nome ou gênero errado')
