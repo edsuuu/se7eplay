@@ -110,11 +110,6 @@ final class Index extends Component
         $this->packageId = '';
     }
 
-    private function tier(string $packageId): string
-    {
-        return Str::after($packageId, 'vip-');
-    }
-
     public function render(): View
     {
         $packages = Package::query()->orderBy('sort')->get();
@@ -174,6 +169,11 @@ final class Index extends Component
             'nick.required' => 'Digite seu nick do Minecraft.',
             'nick.regex' => 'Nick inválido: use de 3 a 16 letras, números ou _, sem espaços.',
         ];
+    }
+
+    private function tier(string $packageId): string
+    {
+        return Str::after($packageId, 'vip-');
     }
 
     private function money(float $value): string
