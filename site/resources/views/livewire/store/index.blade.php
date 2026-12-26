@@ -40,62 +40,64 @@
             @endforelse
         </div>
 
-        <aside id="carrinho" aria-label="Seu pedido" data-tier="{{ $selectedTier }}"
-               x-intersect:enter.threshold.40="isCartVisible = true" x-intersect:leave.threshold.40="isCartVisible = false"
-               class="counter mt-4 grid scroll-mt-24 gap-8 p-6 text-white sm:p-10 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-12">
-            <div>
-                <h3 class="pixel-text chat-shadow text-4xl">Assim no chat</h3>
-                <p class="chat mt-5">
-                    @if ($hasSelection)
-                        <span class="text-(--tier)">[{{ $selectedTag }}] <span x-text="$wire.nick || 'SeuNick'">SeuNick</span></span>: bora x1
-                    @else
-                        <span class="text-zinc-300" x-text="$wire.nick || 'SeuNick'">SeuNick</span>: bora x1
+        @if (count($cards) > 0)
+            <aside id="carrinho" aria-label="Seu pedido" data-tier="{{ $selectedTier }}"
+                   x-intersect:enter.threshold.40="isCartVisible = true" x-intersect:leave.threshold.40="isCartVisible = false"
+                   class="counter mt-4 grid scroll-mt-24 gap-8 p-6 text-white sm:p-10 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-12">
+                <div>
+                    <h3 class="pixel-text chat-shadow text-4xl">Assim no chat</h3>
+                    <p class="chat mt-5">
+                        @if ($hasSelection)
+                            <span class="text-(--tier)">[{{ $selectedTag }}] <span x-text="$wire.nick || 'SeuNick'">SeuNick</span></span>: bora x1
+                        @else
+                            <span class="text-zinc-300" x-text="$wire.nick || 'SeuNick'">SeuNick</span>: bora x1
+                        @endif
+                    </p>
+                    <p class="mt-4 text-white/80">O VIP chega em segundos, mesmo com você offline.</p>
+                </div>
+
+                <div>
+                    <label for="nick" class="pixel-text chat-shadow block text-4xl">Seu nick</label>
+                    <input id="nick" type="text" wire:model.live.blur="nick" maxlength="16" placeholder="Steve"
+                           autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="nick-help nick-error"
+                           @error('nick') aria-invalid="true" @enderror
+                           class="mt-5 min-h-14 w-full border-4 border-[#8d8a86] bg-black px-4 font-pixel text-3xl text-white placeholder:text-white/45 focus:border-gold focus:outline-none">
+                    <p id="nick-help" class="mt-3 text-white/80">Igual ao que você usa para entrar no jogo.</p>
+                    @error('nick')
+                        <p id="nick-error" role="alert" class="mt-2 font-semibold text-[#ff9c94]">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex flex-col">
+                    <h3 class="pixel-text chat-shadow text-4xl">Total</h3>
+                    <p class="mt-4 text-4xl font-extrabold">{{ $total }}</p>
+                    <p class="mt-1 text-white/80">
+                        @if ($hasSelection)
+                            {{ $selectedName }}
+                        @elseif (! $hasSuccessMessage)
+                            Escolha um VIP para continuar.
+                        @endif
+                    </p>
+
+                    <button type="button" wire:click="checkout" wire:loading.attr="disabled" @disabled(! $hasSelection) class="pixel-button mt-6 w-full">
+                        <span wire:loading.remove wire:target="checkout">Pagar</span>
+                        <span wire:loading wire:target="checkout">Enviando pedido</span>
+                    </button>
+
+                    @error('cart')
+                        <p role="alert" class="mt-3 font-semibold text-[#ff9c94]">{{ $message }}</p>
+                    @enderror
+
+                    @if ($hasSuccessMessage)
+                        <p role="status" class="mt-4 bg-[#0b4a22] p-4 font-semibold">{{ $successMessage }}</p>
                     @endif
-                </p>
-                <p class="mt-4 text-white/80">O VIP chega em segundos, mesmo com você offline.</p>
-            </div>
 
-            <div>
-                <label for="nick" class="pixel-text chat-shadow block text-4xl">Seu nick</label>
-                <input id="nick" type="text" wire:model.live.blur="nick" maxlength="16" placeholder="Steve"
-                       autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="nick-help nick-error"
-                       @error('nick') aria-invalid="true" @enderror
-                       class="mt-5 min-h-14 w-full border-4 border-[#8d8a86] bg-black px-4 font-pixel text-3xl text-white placeholder:text-white/45 focus:border-gold focus:outline-none">
-                <p id="nick-help" class="mt-3 text-white/80">Igual ao que você usa para entrar no jogo.</p>
-                @error('nick')
-                    <p id="nick-error" role="alert" class="mt-2 font-semibold text-[#ff9c94]">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="flex flex-col">
-                <h3 class="pixel-text chat-shadow text-4xl">Total</h3>
-                <p class="mt-4 text-4xl font-extrabold">{{ $total }}</p>
-                <p class="mt-1 text-white/80">
-                    @if ($hasSelection)
-                        {{ $selectedName }}
-                    @elseif (! $hasSuccessMessage)
-                        Escolha um VIP para continuar.
+                    @if ($isFakePayment)
+                        <p class="mt-4 text-sm text-white/80">Pagamento de teste: nenhum valor é cobrado.</p>
                     @endif
-                </p>
-
-                <button type="button" wire:click="checkout" wire:loading.attr="disabled" @disabled(! $hasSelection) class="pixel-button mt-6 w-full">
-                    <span wire:loading.remove wire:target="checkout">Pagar</span>
-                    <span wire:loading wire:target="checkout">Enviando pedido</span>
-                </button>
-
-                @error('cart')
-                    <p role="alert" class="mt-3 font-semibold text-[#ff9c94]">{{ $message }}</p>
-                @enderror
-
-                @if ($hasSuccessMessage)
-                    <p role="status" class="mt-4 bg-[#0b4a22] p-4 font-semibold">{{ $successMessage }}</p>
-                @endif
-
-                @if ($isFakePayment)
-                    <p class="mt-4 text-sm text-white/80">Pagamento de teste: nenhum valor é cobrado.</p>
-                @endif
-            </div>
-        </aside>
+                </div>
+            </aside>
+        @endif
     </div>
 
     @if ($hasSelection)
