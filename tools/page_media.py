@@ -117,10 +117,11 @@ def shop(browser):
     page.context.close()
 
     clear_packages()
-    for width in (375, 1440):
-        page = shop_page(browser, width, 1800)
-        save_element(page, '#vip', f'loja-fora-do-ar-{width}')
-        page.context.close()
+    for moment, scheme in SCHEMES.items():
+        for width in (375, 1440):
+            page = shop_page(browser, width, 1800, scheme)
+            save_element(page, '#vip', f'loja-fora-do-ar-{moment}-{width}')
+            page.context.close()
 
 
 def main():
