@@ -79,3 +79,17 @@ jobs:
           name: telas
           path: telas
           retention-days: 14
+
+      # Voo do spawn e fotos da loja que a página usa; quem baixa confere e grava em page/media.
+      - name: Fotografar a cena e a loja para a página
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          pip install pillow==11.3.0
+          python3 tools/page_media.py http://127.0.0.1:8000 pagina-midia
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: pagina-midia
+          path: pagina-midia
+          retention-days: 14
