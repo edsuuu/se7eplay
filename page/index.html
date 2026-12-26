@@ -106,7 +106,7 @@
                                     <img src="media/loja-vip-dia.webp" width="2880" height="3388" loading="lazy" alt="Seção VIP da loja 67Play: quatro pacotes em degraus, Bronze, Prata, Ouro e Diamante, com o Ouro escolhido, e embaixo o painel com a prévia do chat, o nick e o total de R$ 35,00. Abre a foto inteira.">
                                 </picture>
                             </a>
-                            <figcaption>VIP Ouro escolhido, com a prévia de como o nick aparece no chat. Abra a foto para ver inteira.</figcaption>
+                            <figcaption>VIP Ouro escolhido, com a prévia de como o nick aparece no chat. Abra a foto para ver maior.</figcaption>
                         </figure>
                         <figure class="photo">
                             <picture>
@@ -281,10 +281,10 @@ const WALL = 48;</code></pre>
                         <p>Ligue o servidor com <code>server/start.bat</code>. Quando aparecer <code>Done</code>, digite no console:</p>
                         <pre class="chat"><code>list
 se7e build</code></pre>
-                        <p>O <code>list</code> vai antes porque o primeiro comando às vezes falha. Depois, confira usuário e senha do MySQL em <code>server/plugins/Se7ePlay/config.yml</code>, criado nessa primeira vez. Se mudar algo, digite <code>stop</code> e ligue de novo.</p>
+                        <p>O <code>list</code> vai antes porque o primeiro comando às vezes falha. Depois, confira usuário e senha do MySQL em <code>server/plugins/<wbr>Se7ePlay/<wbr>config.yml</code>, criado nessa primeira vez. Se mudar algo, digite <code>stop</code> e ligue de novo.</p>
                     </li>
                     <li>
-                        <p>Loja: dentro de <code>site/</code>, rode <code>composer setup</code>. Ele cria o <code>site/.env</code>: confira ali usuário e senha do MySQL antes de seguir. A loja abre em <code>http://localhost:8000</code>.</p>
+                        <p>Loja: dentro de <code>site/</code>, rode <code>composer setup</code>. Ele cria o <code>site/.env</code>: confira ali usuário e senha do MySQL antes de seguir. No fim, <code>http://localhost:8000</code> abre a loja.</p>
                         <pre class="chat"><code>composer setup
 php artisan migrate
 start.bat</code></pre>
