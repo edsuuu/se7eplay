@@ -65,11 +65,11 @@ def save_photo(photo, name):
     photo.save(SHOTS / f'{name}.webp', quality=82, method=6)
 
 
-def save_element(page, selector, name):
+def save_element(page, selector, name, left=0):
     page.add_style_tag(content='header, a[href="#carrinho"] { display: none !important } #topo { visibility: hidden }')
     page.wait_for_timeout(400)
     photo = picture(page.locator(selector))
-    save_photo(photo.crop((0, 2, photo.width, photo.height - 2)), name)
+    save_photo(photo.crop((left, 2, photo.width, photo.height - 2)), name)
 
 
 def choose_gold(page):
@@ -100,13 +100,18 @@ def shop(browser):
         save_photo(picture(page), f'loja-celular-{moment}')
         page.context.close()
 
-    for width in (375, 1440):
+    for width in (375, 1200):
         page = shop_page(browser, width, 1800)
         choose_gold(page)
         type_nick(page, NICK)
         page.get_by_role('button', name='Pagar').click()
         page.get_by_text('VIP Ouro confirmado').wait_for()
-        save_element(page, '#carrinho', f'loja-pago-{width}')
+        left = page.evaluate("""() => {
+            const cart = document.getElementById('carrinho');
+            const nick = cart.children[1].getBoundingClientRect().left - cart.getBoundingClientRect().left;
+            return Math.round((nick - parseFloat(getComputedStyle(cart).paddingLeft)) * devicePixelRatio);
+        }""")
+        save_element(page, '#carrinho', f'loja-pago-{width}', left)
         page.context.close()
 
     page = shop_page(browser, 375, 1800)

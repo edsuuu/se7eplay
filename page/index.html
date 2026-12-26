@@ -3,11 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Se7ePlay: servidor FullPvP de Minecraft com loja VIP em Laravel</title>
+    <title>67Play: servidor FullPvP de Minecraft com loja VIP em Laravel</title>
     <meta name="description" content="Servidor FullPvP de Minecraft que existiu em 2013 e 2014, refeito para as versões de hoje: um plugin em Java e uma loja VIP em Laravel. Projeto de fã, sem vínculo com a Mojang ou a Microsoft.">
     <meta name="color-scheme" content="light dark">
     <link rel="canonical" href="https://edsuuu.github.io/se7eplay/">
-    <meta property="og:title" content="Se7ePlay">
+    <meta property="og:title" content="67Play">
     <meta property="og:description" content="Um plugin em Java e uma loja VIP em Laravel para um servidor FullPvP de Minecraft.">
     <meta property="og:image" content="https://edsuuu.github.io/se7eplay/media/previa.jpg">
     <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
     <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
     <header class="top">
-        <a class="chat" href="#topo">Se7ePlay</a>
+        <a class="chat" href="#topo">67Play</a>
         <a class="chat" href="https://github.com/edsuuu/se7eplay">Código no GitHub</a>
     </header>
 
@@ -45,10 +45,10 @@
                         <a class="button" href="#instalar">Como instalar</a>
                     </div>
                 </div>
-                <h1 class="sign" style="--columns: 40">
+                <h1 class="sign" style="--columns: 31">
                     <picture>
-                        <source media="(max-width: 40rem)" srcset="media/sign-se7e-play.png" width="368" height="240">
-                        <img src="media/sign-se7eplay.png" width="640" height="144" alt="Se7ePlay">
+                        <source media="(max-width: 40rem)" srcset="media/sign-67-play.png" width="368" height="240">
+                        <img src="media/sign-67play.png" width="496" height="144" alt="67Play">
                     </picture>
                 </h1>
                 <p class="fan">Projeto de fã, sem vínculo com a Mojang ou a Microsoft.</p>
@@ -111,7 +111,7 @@
                         <figure class="photo">
                             <picture>
                                 <source media="(max-width: 47.99rem)" srcset="media/loja-pago-375.webp" width="670" height="1620">
-                                <img src="media/loja-pago-1440.webp" width="2720" height="774" loading="lazy" alt="Painel do pedido com o aviso verde: VIP Ouro confirmado, chega para Lia_2014 em alguns segundos.">
+                                <img src="media/loja-pago-1200.webp" width="1474" height="822" loading="lazy" alt="Painel do pedido com o aviso verde: VIP Ouro confirmado, chega para Lia_2014 em alguns segundos.">
                             </picture>
                             <figcaption>Pedido confirmado.</figcaption>
                         </figure>
@@ -140,7 +140,7 @@
                     </div>
                 </div>
 
-                <p class="slab lead">Os quatro VIPs valem 30 dias. Preços e vantagens vêm do <code>config.yml</code> do plugin. Nas telas, o nome que aparece é 67Play.</p>
+                <p class="slab lead">Os quatro VIPs valem 30 dias. Preços e vantagens vêm do <code>config.yml</code> do plugin.</p>
             </div>
         </section>
 
@@ -267,7 +267,7 @@ const WALL = 48;</code></pre>
         <section id="instalar" class="install">
             <div class="wrap">
                 <h2 class="sign" style="--columns: 40"><img src="media/sign-instalar.png" width="640" height="144" loading="lazy" alt="Instalar"></h2>
-                <p class="lead">Você precisa de Java 25 ou mais novo. Para a loja, também de PHP 8.4, Composer, Node com pnpm e MySQL.</p>
+                <p class="lead">Você precisa de Java 25 ou mais novo e de Python 3. Para a loja, também de PHP 8.4, Composer, Node com pnpm e MySQL.</p>
                 <ol class="install-steps">
                     <li>
                         <p>No Windows, dê dois cliques no arquivo abaixo. Ele baixa o Paper e os plugins, pergunta sobre o EULA e compila o plugin.</p>
@@ -278,7 +278,7 @@ const WALL = 48;</code></pre>
                         <pre class="chat"><code>CREATE DATABASE se7eplay;</code></pre>
                     </li>
                     <li>
-                        <p>Ligue o servidor com <code>server/start.bat</code>. Quando aparecer <code>Done</code>, digite no console:</p>
+                        <p>Gere o <a href="https://github.com/edsuuu/se7eplay#pacote-de-texturas">pacote de texturas</a>, obrigatório para entrar no jogo. Depois, ligue tudo com <code>ligar-servidor.bat</code>. Quando aparecer <code>Done</code>, digite no console:</p>
                         <pre class="chat"><code>list
 se7e build</code></pre>
                         <p>O <code>list</code> vai antes porque o primeiro comando às vezes falha. Depois, confira usuário e senha do MySQL em <code>server/plugins/<wbr>Se7ePlay/<wbr>config.yml</code>, criado nessa primeira vez. Se mudar algo, digite <code>stop</code> e ligue de novo.</p>
@@ -297,7 +297,7 @@ start.bat</code></pre>
 
     <footer class="foot">
         <div class="wrap">
-            <p>Se7ePlay é um projeto de fã. Não é um produto oficial do Minecraft e não tem vínculo com a Mojang nem com a Microsoft. As imagens desta página são da cena 3D e da loja do projeto, com texturas próprias. A cena usa three.js (MIT); as letras são <a href="fonts/OFL-Jersey10.txt">Jersey 10</a> e <a href="fonts/OFL-HankenGrotesk.txt">Hanken Grotesk</a> (SIL OFL 1.1).</p>
+            <p>67Play é um projeto de fã. Não é um produto oficial do Minecraft e não tem vínculo com a Mojang nem com a Microsoft. As imagens desta página são da cena 3D e da loja do projeto, com texturas próprias. A cena usa three.js (MIT); as letras são <a href="fonts/OFL-Jersey10.txt">Jersey 10</a> e <a href="fonts/OFL-HankenGrotesk.txt">Hanken Grotesk</a> (SIL OFL 1.1).</p>
         </div>
     </footer>
 </body>

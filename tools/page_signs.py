@@ -16,8 +16,8 @@ IMAGES = Path('site/public/images')
 SOURCE = Path('plugin/src/se7e/Builder.java').read_text()
 FONT = {letter: re.findall('"([X.]+)"', rows) for letter, rows in re.findall(r"Map\.entry\('(.)', new String\[\]\{(\"[X.].*?)\}\)", SOURCE)}
 SIGNS = {
-    'se7eplay': ['SE7EPLAY'],
-    'se7e-play': ['SE7E', 'PLAY'],
+    '67play': ['67PLAY'],
+    '67-play': ['67', 'PLAY'],
     'loja': ['LOJA'],
     'pvp': ['PVP'],
     'mapa': ['MAPA'],

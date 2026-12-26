@@ -98,7 +98,7 @@ def static_files():
 
     text = re.sub(r'<head>.*?</head>|<[^>]+>', ' ', html, flags=re.S)
     check('texto', all(word in text for word in ('simulado', 'Mojang', 'Microsoft')), 'falta um aviso')
-    check('texto', text.count('67Play') <= 1 and 'Skyblock' not in text, 'nome ou gênero errado')
+    check('texto', '67Play' in text and text.count('Se7ePlay') <= 1 and 'Skyblock' not in text, 'nome ou gênero errado')
 
     forbidden = {'pvp.jpg', 'mina.jpg', 'loja.jpg'} | {file.name for file in Path('prints').rglob('*') if file.is_file()}
     check('imagens', not [file for file in PAGE.rglob('*') if file.name in forbidden], 'print do jogo na página')
@@ -173,7 +173,7 @@ def order(browser, engine):
 def keyboard(browser, engine):
     """O WebKit do Playwright só leva o Tab aos links com Alt, como o Safari de fábrica."""
     page, _ = open_page(browser, f'{engine}-teclado', (1440, 900))
-    wanted = ['Pular para o conteúdo', 'Se7ePlay', 'Código no GitHub', 'Ver o código no GitHub', 'Como instalar', 'Repetir']
+    wanted = ['Pular para o conteúdo', '67Play', 'Código no GitHub', 'Ver o código no GitHub', 'Como instalar', 'Repetir']
     for index, text in enumerate(wanted):
         page.keyboard.press('Alt+Tab' if engine == 'webkit' else 'Tab')
         found = page.evaluate("[document.activeElement.textContent.trim(), getComputedStyle(document.activeElement).outlineWidth, getComputedStyle(document.activeElement).outlineStyle]")

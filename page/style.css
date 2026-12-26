@@ -278,7 +278,7 @@ main:focus {
 }
 
 .opening > .sign {
-    width: min(100%, var(--columns) * 2rem, 28svh * 40 / 9);
+    width: min(100%, var(--columns) * 2rem, 28svh * 31 / 9);
     margin-inline: max(0px, (100% - 80rem) / 2) auto;
 }
 
@@ -561,7 +561,7 @@ main:focus {
     }
 
     .photos {
-        grid-template-columns: 2fr 1fr;
+        grid-template-columns: 1.85fr 1fr;
     }
 
     .photo-empty img {
