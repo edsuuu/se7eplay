@@ -27,7 +27,7 @@ Página do projeto: https://edsuuu.github.io/se7eplay/
 | **VIPs** | Bronze, Prata, Ouro e Diamante, todos de 30 dias (não existe permanente). `/darvip <nick> <tipo> [dias]` para Dono/Admin. |
 | **Staff** | `/ban`, `/tempban <nick> <30m/2h/7d>`, `/banip`, `/unban`, `/unbanip`, `/kick`, `/mute`, `/unmute`. |
 | **MySQL** | Log de tudo na tabela `se7e_logs`: entrada, chat, comandos (senha nunca), mortes, blocos, loja, pagamentos, punições, rankup e VIP. |
-| **Site** | Loja VIP em Laravel (`site/`): carrinho, nick e Pagar. O VIP chega no servidor sozinho em segundos. O pagamento ainda é simulado (`STORE_FAKE_PAYMENT=true`). |
+| **Site** | Loja VIP em Laravel (`site/`): carrinho, nick e Pagar. O VIP chega no servidor sozinho em segundos. O pagamento ainda é simulado, só para teste (`STORE_FAKE_PAYMENT=true`). Com `APP_ENV=production`, o pedido fica pendente e o VIP não é entregue. |
 
 ## Pastas
 

@@ -19,7 +19,7 @@ O dono quer **entrar e jogar**. Testar "dentro do jogo" de verdade é obrigatór
 ## 2. Preferências do dono (seguir sempre)
 
 - Código **em inglês**, comentários em **pt-BR**, texto para o jogador em **pt-BR**.
-- Site em **Laravel**, a partir do template `~/projects/template-laravel` (Laravel 13 + Livewire 4 + Flux + Tailwind 4).
+- Site em **Laravel**, a partir do template `edsuuu/template-laravel` (Laravel 13 + Livewire 4 + Flux + Tailwind 4).
   Seguir as regras dele:
   - `Route::view` + blade intermediária;
   - no Livewire, `mount()` primeiro e `render()` por último;
@@ -194,7 +194,7 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
 ### Ainda falta (antigo)
 
 - **Espada Anti-Magia**: confirmar o efeito com o dono. Hoje o hit tira as poções do inimigo e quem tem ela no inventário fica imune a raio e terremoto.
-- **Pagamento real** no site: hoje `STORE_FAKE_PAYMENT=true`.
+- **Pagamento real** no site: hoje ele é simulado com `STORE_FAKE_PAYMENT=true`, e só fora de produção. Com `APP_ENV=production` o pedido fica pendente.
 - **Testar os `.bat` no Windows**, agora com o FastLogin e o ProtocolLib.
 - **Senha de teste do `wN1212`**: hoje é a que o dono digitou no chat. O `server/senha-teste.txt` está desatualizado, mas o original agora entra sem senha.
 
