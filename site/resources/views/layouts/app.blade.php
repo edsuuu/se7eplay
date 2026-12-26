@@ -31,6 +31,7 @@
 
             <flux:header class="border-b-4 border-line bg-surface lg:hidden">
                 <flux:sidebar.toggle icon="bars-2" aria-label="Abrir menu" />
+                <x-app-logo href="{{ route('home') }}" class="ms-2 self-center" />
                 <flux:spacer />
                 <x-theme-toggle />
             </flux:header>

@@ -134,7 +134,7 @@
     top: 0;
     height: 100svh;
     overflow: hidden;
-    background: url('/images/spawn-day.jpg') center / cover;
+    background: url('/images/spawn-day.jpg') 72% center / cover;
     image-rendering: auto;
 }
 
@@ -272,11 +272,33 @@
     font-family: inherit;
 }
 
-.gate-form [data-flux-heading] {
+.gate-form [data-flux-heading],
+[data-flux-main] [data-flux-heading]:not(.sr-only) {
     font-family: var(--font-pixel);
-    font-size: 3rem !important;
+    font-size: 2.125rem !important;
     font-weight: 400 !important;
-    line-height: 0.9 !important;
+    line-height: 0.95 !important;
+}
+
+.gate-form [data-flux-heading],
+[data-flux-main] h1[data-flux-heading] {
+    font-size: 3rem !important;
+}
+
+input[data-flux-control] {
+    border-width: 3px !important;
+    box-shadow: none !important;
+}
+
+input[data-flux-control]:not([data-invalid]) {
+    border-color: var(--muted) !important;
+}
+
+[data-flux-button][class*='bg-[var(--color-accent)]'],
+[data-flux-button][class*='bg-red-500'] {
+    border: 0 !important;
+    box-shadow: inset 3px 3px 0 rgb(255 255 255 / 0.32), inset -3px -5px 0 rgb(0 0 0 / 0.3), 0 0 0 3px #12080b !important;
+    font-weight: 800 !important;
 }
 
 .counter {
@@ -292,6 +314,12 @@
             animation-range: entry 0% entry 70%;
         }
 
+        .hero-copy {
+            animation: leave linear both;
+            animation-timeline: view();
+            animation-range: exit 50% exit 80%;
+        }
+
         .portal-frame img {
             animation: walk-in linear both;
             animation-timeline: view();
@@ -302,6 +330,10 @@
 
 @keyframes rise {
     from { translate: 0 5rem; }
+}
+
+@keyframes leave {
+    to { opacity: 0; }
 }
 
 @keyframes walk-in {
