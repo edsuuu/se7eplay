@@ -58,7 +58,7 @@
                         <flux:heading>{{ __('Two-factor authentication') }}</flux:heading>
                         <flux:subheading>{{ __('Manage your two-factor authentication settings') }}</flux:subheading>
 
-                        <div class="flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
+                        <div class="mt-4 flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                             @if ($twoFactorEnabled)
                                 <div class="space-y-4">
                                     <flux:text>
@@ -174,10 +174,7 @@
                                             </div>
                                         @else
                                         <div x-data class="flex items-center justify-center h-full p-4">
-                                            <div
-                                                class="bg-white p-3 rounded"
-                                                :style="($flux.appearance === 'dark' || ($flux.appearance === 'system' && $flux.dark)) ? 'filter: invert(1) brightness(1.5)' : ''"
-                                            >
+                                            <div class="bg-white p-3 rounded">
                                                     {!! $qrCodeSvg !!}
                                                 </div>
                                             </div>
@@ -228,11 +225,14 @@
                                                 <input
                                                     type="text"
                                                     readonly
+                                                    aria-label="Chave para digitar no autenticador"
                                                     value="{{ $manualSetupKey }}"
                                                     class="w-full p-3 bg-transparent outline-none text-zinc-900 dark:text-zinc-100"
                                                 />
 
                                                 <button
+                                                    type="button"
+                                                    aria-label="Copiar chave"
                                                     @click="copy()"
                                                     class="px-3 transition-colors border-l cursor-pointer border-zinc-200 dark:border-zinc-600"
                                                 >
