@@ -2,9 +2,6 @@ name: telas
 
 # Abre o site num Chromium de verdade, fotografa as telas e confere acessibilidade. As fotos saem no artefato "telas".
 on:
-  push:
-    branches: [feat/loja-design-system]
-    paths: ['site/**', 'tools/screenshots.py', '.github/workflows/telas.yml']
   pull_request:
     paths: ['site/**', 'tools/screenshots.py', '.github/workflows/telas.yml']
   workflow_dispatch:

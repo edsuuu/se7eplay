@@ -162,6 +162,9 @@ def fallback_screens(browser, size):
 
 def keyboard(browser):
     page = new_page(browser, SIZES[2])
+    open_page(page, '/login')
+    ring = page.evaluate("getComputedStyle(document.querySelector('input[type=email]:focus')).boxShadow")
+    check('teclado', '2px' in ring or '4px' in ring, f'campo sem anel de foco: {ring}')
     open_page(page, '/')
     for _ in range(7):
         page.keyboard.press('Tab')
