@@ -1,10 +1,11 @@
-# Como rodar o Se7ePlay
+# Como rodar o 67Play
 
 ## O que precisa estar instalado
 
 | Para | Precisa |
 |---|---|
 | Servidor Minecraft | **Java 25+** (`java -version`) |
+| Pacote de texturas | **Python 3** com Pillow |
 | Banco de dados | **MySQL** na porta 3306 (usuário `root`, senha `root`, banco `se7eplay`) |
 | Site da loja VIP | **PHP 8.4**, **Composer**, **Node + pnpm** |
 
@@ -14,6 +15,8 @@ Para criar o banco (uma vez só), use o MySQL do Docker:
 docker exec mysql_container mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS se7eplay CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
 
+Gere também o **pacote de texturas** (uma vez só). Ele é obrigatório para entrar e não vem no repositório: o passo a passo está no [README](README.md#pacote-de-texturas).
+
 ---
 
 ## Mac / Linux
@@ -21,11 +24,12 @@ docker exec mysql_container mysql -uroot -proot -e "CREATE DATABASE IF NOT EXIST
 ### 1. Ligar o servidor
 
 ```bash
-cd server
-./restart.sh
+bash ligar-servidor.sh
 ```
 
-Ele liga em segundo plano. O log fica em `server/server.log`.
+Ele liga o MySQL do Docker, o pacote de texturas e o servidor. O console fica neste terminal.
+
+Para deixar em segundo plano, ligue o pacote em outro terminal (`python3 -m http.server 8124 --bind 127.0.0.1 --directory server/resourcepack`) e use `cd server && ./restart.sh`. O log fica em `server/server.log`.
 
 ### 2. Mandar comandos de console
 
@@ -72,7 +76,7 @@ A loja abre em http://localhost:8000.
 
 1. Instale o **Java 25+**, o **Git** e, para o site, **PHP 8.4, Composer, Node e pnpm**. Para baixar os vídeos de referência, instale também o yt-dlp e o ffmpeg (`winget install yt-dlp.yt-dlp Gyan.FFmpeg`; veja `VIDEOS.md`).
 2. Dê dois cliques em **`setup-windows.bat`**. Ele baixa o Paper e os plugins (ViaVersion, ViaBackwards, ViaRewind, WorldEdit, **FastLogin e ProtocolLib**), pergunta sobre o EULA e compila o plugin. A config do FastLogin já vem no git, em `server/plugins/FastLogin/`.
-3. Ligue o servidor com **`server\start.bat`**. No log devem aparecer `Enabling ProtocolLib` e `Enabling FastLogin` sem erro.
+3. Gere o pacote de texturas ([README](README.md#pacote-de-texturas)) e ligue tudo com **`ligar-servidor.bat`**. No log devem aparecer `Enabling ProtocolLib` e `Enabling FastLogin` sem erro.
 4. Na primeira vez, quando aparecer `Done`, digite na janela do servidor:
    ```
    list
@@ -86,7 +90,7 @@ A loja abre em http://localhost:8000.
 ## Entrar no jogo
 
 1. Abra o Minecraft (qualquer versão do **1.8 até a mais nova**, pirata ou original).
-2. Multiplayer → Adicionar servidor → endereço **`localhost`** (ou o IP do PC na rede).
+2. Multiplayer → Adicionar servidor → endereço **`localhost`**. De outro computador, use o IP do PC na rede e ajuste antes o endereço do [pacote de texturas](README.md#jogar-de-outro-computador). Quando o jogo perguntar, aceite o pacote.
 3. **Minecraft original**: entra direto, sem senha (o FastLogin confirma a conta na Mojang). Se o nick original já tinha senha no servidor, marque uma vez pelo console: `premium <nick>`.
 4. **Pirata**: na primeira vez `/register senha senha`; nas próximas, `/login senha`. Tem **15 segundos** para logar, senão é kickado. Pirata não consegue usar nick de conta original.
 

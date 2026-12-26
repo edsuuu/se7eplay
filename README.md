@@ -1,7 +1,7 @@
-# Se7ePlay
+# 67Play
 
 Servidor FullPvP para o **Minecraft atual**: aceita clientes do **1.8 até a versão mais nova**.
-É a recriação do Se7ePlay de 2013–2014, com o PvP do 1.5.2: sem cooldown de ataque, sem escudo, sem sweep e sem totem.
+É a recriação do Se7ePlay, servidor brasileiro de 2013–2014, com o PvP do 1.5.2: sem cooldown de ataque, sem escudo, sem sweep e sem totem.
 Tudo roda no servidor, sem mod no cliente.
 
 Página do projeto: https://edsuuu.github.io/se7eplay/
@@ -32,11 +32,12 @@ Página do projeto: https://edsuuu.github.io/se7eplay/
 ## Pastas
 
 ```
-plugin/   código do plugin Se7ePlay (Java, compila sem Maven/Gradle)
+plugin/   código do plugin (Java, compila sem Maven/Gradle)
 server/   servidor Paper (só os scripts e o server.properties vão pro git)
 site/     loja VIP em Laravel 13 + Livewire 4 (template edsuuu/template-laravel)
 prints/   prints do servidor x vídeos originais
 page/     página do projeto (GitHub Pages)
+tools/    scripts em Python: pacote de texturas, blocos, ícone e fotos
 ```
 
 ## Visual do site
@@ -50,22 +51,73 @@ page/     página do projeto (GitHub Pages)
 
 ## Rodar no Windows
 
-Você precisa de **Java 25+**. Para o site, também de **PHP 8.4, Composer, Node/pnpm e MySQL**.
+Você precisa de **Java 25+** e de **Python 3** (para o pacote de texturas). Para o site, também de **PHP 8.4, Composer, Node/pnpm e MySQL**.
 
 1. Dê dois cliques em `setup-windows.bat`. Ele baixa o Paper e os plugins, pergunta sobre o EULA e compila o plugin.
 2. Ligue o MySQL, crie o banco `se7eplay` e confira usuário e senha em `server/plugins/Se7ePlay/config.yml` (seção `mysql`). Esse arquivo é criado na primeira vez que o servidor liga.
-3. Ligue com `server/start.bat`. Na primeira vez, quando aparecer `Done`, digite no console:
+3. Gere o pacote de texturas, uma vez só. Sem ele você não consegue entrar: veja [Pacote de texturas](#pacote-de-texturas).
+4. Ligue com `ligar-servidor.bat`. Na primeira vez, quando aparecer `Done`, digite no console:
    - `se7e build` para construir o mapa inteiro;
    - `op SEU_NICK` (ou `rank SEU_NICK dono`).
-4. Site: `cd site`, depois `composer setup`, `php artisan migrate` e `start.bat`. A loja abre em http://localhost:8000.
+5. Site: `cd site`, depois `composer setup`, `php artisan migrate` e `start.bat`. A loja abre em http://localhost:8000.
 
 ## Rodar no Mac/Linux
 
+Gere antes o [pacote de texturas](#pacote-de-texturas), uma vez só. Depois:
+
 ```bash
-cd server && ./restart.sh
+bash ligar-servidor.sh
 ```
 
+Ele liga o MySQL do Docker, o pacote e o servidor, nessa ordem, e o console fica no terminal. `server/restart.sh` reinicia só o servidor, em segundo plano, e não liga o pacote. O instalador que baixa o Paper e os plugins (`setup-windows.bat`) só existe para Windows; no Mac e no Linux, baixe à mão os arquivos listados nele.
+
 Para recompilar o plugin: `plugin/build.sh`. Os comandos de console vão para o servidor assim: `echo "se7e build" > server/console.in`. O site sobe com `cd site && composer dev`.
+
+## Pacote de texturas
+
+O pacote desenha a aura colorida das armas e armaduras VIP. Ele é obrigatório: `server/server.properties` manda o jogo baixar `http://127.0.0.1:8124/se7e.zip` na hora de entrar, e o servidor recusa quem não aceita.
+
+**Ele não vem no repositório.** A aura da armadura é pintada em cima de texturas do Minecraft, que são da Mojang e não podem ser distribuídas aqui. Você gera o arquivo no seu computador, a partir do seu próprio jogo.
+
+### Gerar (uma vez só)
+
+1. No launcher oficial, instale e abra uma vez o Minecraft **26.3**. O script lê o `26.3.jar` que o launcher baixa.
+2. Na pasta do projeto, rode:
+
+   ```bash
+   # Windows (acha o jogo sozinho)
+   pip install pillow
+   python tools/build_resourcepack.py
+
+   # Mac
+   pip3 install pillow
+   python3 tools/build_resourcepack.py ~/Library/Application\ Support/minecraft/versions/26.3/26.3.jar
+
+   # Linux
+   pip3 install pillow
+   python3 tools/build_resourcepack.py ~/.minecraft/versions/26.3/26.3.jar
+   ```
+
+   Se o `pip3` recusar a instalação, crie antes um ambiente: `python3 -m venv .venv && source .venv/bin/activate`.
+3. O script grava `server/resourcepack/se7e.zip` e mostra uma linha `sha1`. Compare com `resource-pack-sha1` em `server/server.properties`. Se for diferente, troque pelo seu: o jogo confere esse número e recusa o arquivo que não bate. O número gravado no repositório pode não bater com o seu, porque o sistema e a versão do Pillow mudam o arquivo.
+
+### Ligar
+
+A ordem é MySQL, pacote, servidor e só então entrar no jogo. `ligar-servidor.bat` (Windows) e `ligar-servidor.sh` (Mac e Linux) fazem isso. Quem liga por `server/start.bat`, `server/start.sh` ou `server/restart.sh` precisa deixar o pacote no ar em outro terminal:
+
+```bash
+python3 -m http.server 8124 --bind 127.0.0.1 --directory server/resourcepack
+```
+
+No Windows, o comando é `python` em vez de `python3`. Para conferir, abra http://127.0.0.1:8124/se7e.zip no navegador: tem de baixar o arquivo. Se der erro 404, falta gerar o pacote; se não conectar, falta ligar.
+
+### Jogar de outro computador
+
+`127.0.0.1` é sempre o computador de quem está jogando, então o endereço padrão só serve para quem joga na mesma máquina do servidor. Para outros entrarem, troque `127.0.0.1` pelo IP do servidor em `resource-pack`, ligue o pacote com `--bind 0.0.0.0` e reinicie o servidor. Isso abre a porta 8124 para a rede.
+
+### Jogar sem o pacote
+
+Com `require-resource-pack=false` em `server/server.properties`, o pacote vira opcional: dá para recusar e entrar. Os itens VIP funcionam igual, só sem a aura.
 
 ## Configuração
 

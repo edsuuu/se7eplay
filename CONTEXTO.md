@@ -1,4 +1,4 @@
-# Contexto do projeto Se7ePlay (para quem for continuar)
+# Contexto do projeto 67Play (para quem for continuar)
 
 Documento de passagem. Explica o que o dono quer, as referências em vídeo, o que já está feito, como testar e o que ainda falta.
 Leia junto com `README.md` (visão geral) e `COMO-RODAR.md` (como ligar).
@@ -7,7 +7,7 @@ Leia junto com `README.md` (visão geral) e `COMO-RODAR.md` (como ligar).
 
 ## 1. Objetivo
 
-Reviver o servidor brasileiro **Se7ePlay**, um FullPvP Minecraft **1.5.2** de 2013–2015 (IP antigo `pvp.se7eplay.net`), num Minecraft atual:
+O **67Play** revive o servidor brasileiro **Se7ePlay**, um FullPvP Minecraft **1.5.2** de 2013–2015 (IP antigo `pvp.se7eplay.net`), num Minecraft atual:
 - PvP do 1.5.2: sem cooldown de ataque, sem escudo, sem sweep e sem totem;
 - **servidor**, nada de mod no cliente;
 - aceita **pirata e original** (`online-mode=false` + `/registrar` e `/logar`);
@@ -165,7 +165,7 @@ O site fica em `site/`: `app/Livewire/Store/Index.php`, os models `Package` e `O
      cd site && pnpm build && vendor/bin/pint --test && vendor/bin/phpstan analyse --memory-limit=1G && php artisan test
      ```
 
-     Confira o site em 375px, 768px e no desktop: sem rolagem horizontal, logo do Se7ePlay, sem os links "Entrar/Registre-se", carrinho fácil de achar no celular e botões com 44px ou mais.
+     Confira o site em 375px, 768px e no desktop: sem rolagem horizontal, logo do 67Play, sem os links "Entrar/Registre-se", carrinho fácil de achar no celular e botões com 44px ou mais.
    - Antes das mudanças, o topo no celular ficava apertado e ainda tinha o logo do Laravel e os links "Entrar/Registre-se" do template.
 2. **PRIORIDADE: Mina PvP e Mina de Lápis com os 2 vídeos novos** que o dono mandou (veja `VIDEOS.md`):
    - **Mina PvP**: igual ao final do `YSLRCVR6IYo` (6:28–7:44). Ali ela é de **quartzo branco com manchas de glowstone** (não de stone brick como no OSG):
@@ -218,7 +218,7 @@ Rodou tudo no Windows (Java 25 Temurin, MySQL no Docker do WSL, launcher oficial
   - **chegada de lado** no meio do corredor (baús do fim à esquerda, loja à direita), corredor com parede de vidro e glowstone do lado do campo;
   - escada de tijolo (3 de altura livre, com 2 a cabeça batia) até a passarela, que fica **na mesma altura até o muro** (sem degrau) com **borda de concreto vermelho** (ainda sem PvP; passou dela e caiu no campo: "Passo daki PvP on");
   - **sem PvP** na chegada/corredor/passarela (`mina-pvp`), PvP só no campo (`campo-pvp`);
-  - **saída só pelo fundo**: alçapão na altura da cabeça e túnel de 1 bloco (**só passa deitado**: entra, fecha o alçapão e engatinha até a água); leva pro "7" do letreiro **SE7EPLAY / MINA PVP** e a pessoa cai na passarela **sem dano de queda**;
+  - **saída só pelo fundo**: alçapão na altura da cabeça e túnel de 1 bloco (**só passa deitado**: entra, fecha o alçapão e engatinha até a água); leva pro "7" do letreiro **67PLAY / MINA PVP** e a pessoa cai na passarela **sem dano de queda**;
   - dentro do campo `/spawn`, `/warp` e `/home` não funcionam.
 - **Portal da Mina PvP no saguão**: água embutida na parede com o meio círculo desenhado por lajes saindo da parede (sg0 3:53, OSG 7:00).
 - **Mina de Lápis** (vídeo `zWIn_uN32ok`), **Mina Principal** (portal de ferro; pedra, redstone, quartzo e carvão; piso de lã vermelha com listras de glowstone) e **Mina de Areia** nova.
