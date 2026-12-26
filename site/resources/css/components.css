@@ -1,0 +1,310 @@
+.pixel-text {
+    font-family: var(--font-pixel);
+    font-weight: 400;
+    line-height: 0.8;
+    letter-spacing: 0.01em;
+}
+
+.chat-shadow {
+    text-shadow: 0.07em 0.07em 0 var(--shadow, rgb(0 0 0 / 0.75));
+}
+
+.sign {
+    display: inline-block;
+    padding: 1.25rem;
+    background: url('/images/block-lamp.png') 0 0 / 1.25rem;
+    image-rendering: pixelated;
+}
+
+.sign > * {
+    display: block;
+    padding: 0.18em 0.34em 0.26em;
+    background: url('/images/block-red_wool.png') 0 0 / 2.5rem;
+    color: #ffd23f;
+    font-family: var(--font-pixel);
+    font-size: clamp(3.5rem, 9vw, 7rem);
+    font-weight: 400;
+    line-height: 0.72;
+    text-shadow: 0.06em 0.06em 0 #4d100d;
+}
+
+.sign-small {
+    padding: 0.75rem;
+    background-size: 0.75rem;
+}
+
+.sign-small > * {
+    background-size: 1.5rem;
+    font-size: 2.75rem;
+}
+
+.pixel-button {
+    --face: var(--emerald);
+    --light: var(--emerald-light);
+    --dark: var(--emerald-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3.25rem;
+    padding: 0.5rem 1.25rem 0.75rem;
+    border: 0;
+    background: var(--face);
+    box-shadow: inset 4px 4px 0 var(--light), inset -4px -8px 0 var(--dark), 0 0 0 4px #12080b;
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+    transition: filter 120ms, transform 80ms;
+}
+
+.pixel-button:hover {
+    filter: brightness(1.08);
+}
+
+.pixel-button:active {
+    box-shadow: inset 4px 8px 0 var(--dark), inset -4px -4px 0 var(--light), 0 0 0 4px #12080b;
+    transform: translateY(4px);
+}
+
+.pixel-button:focus-visible {
+    outline-offset: 6px;
+}
+
+.pixel-button:disabled {
+    filter: grayscale(1) opacity(0.6);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.pixel-button-stone {
+    --face: #5d5b59;
+    --light: #8d8a86;
+    --dark: #363433;
+}
+
+.pixel-button-tier {
+    --face: color-mix(in srgb, var(--tier) 26%, #2a1318);
+    --light: var(--tier);
+    --dark: #14090e;
+}
+
+.cube {
+    --size: 5rem;
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    transform-style: preserve-3d;
+    transform: rotateX(-26deg) rotateY(-45deg);
+}
+
+.cube > i {
+    position: absolute;
+    inset: 0;
+    background: var(--texture) 0 0 / 100% 100%;
+    image-rendering: pixelated;
+    backface-visibility: hidden;
+}
+
+.cube > i:nth-child(1) { transform: rotateY(0deg) translateZ(calc(var(--size) / 2)); filter: brightness(0.92); }
+.cube > i:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); filter: brightness(0.66); }
+.cube > i:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); filter: brightness(0.92); }
+.cube > i:nth-child(4) { transform: rotateY(270deg) translateZ(calc(var(--size) / 2)); filter: brightness(0.66); }
+.cube > i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--size) / 2)); filter: brightness(1.08); }
+
+.cube-copper { --texture: url('/images/block-copper.png'); }
+.cube-iron { --texture: url('/images/block-iron.png'); }
+.cube-gold { --texture: url('/images/block-gold.png'); }
+.cube-diamond { --texture: url('/images/block-diamond.png'); }
+.cube-emerald { --texture: url('/images/block-emerald.png'); }
+
+[data-tier] { --tier: #37b566; --tier-text: var(--emerald); }
+[data-tier='bronze'] { --tier: #ff5555; --tier-text: #a8281f; }
+[data-tier='prata'] { --tier: #ffffff; --tier-text: #5c4844; }
+[data-tier='ouro'] { --tier: #ffaa00; --tier-text: #8a5200; }
+[data-tier='diamante'] { --tier: #55ffff; --tier-text: #0f6f75; }
+.dark [data-tier] { --tier-text: var(--tier); }
+
+.hero {
+    height: 270svh;
+    margin-bottom: -1px;
+}
+
+.hero-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: url('/images/spawn-day.jpg') center / cover;
+    image-rendering: auto;
+}
+
+.dark .hero-stage {
+    background-image: url('/images/spawn-night.jpg');
+}
+
+.hero-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 700ms;
+}
+
+[data-ready] .hero-stage canvas {
+    opacity: 1;
+}
+
+.hero-copy {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100svh;
+}
+
+.wordmark > span {
+    text-shadow: 0.055em 0.055em 0 var(--shadow);
+}
+
+.hero-title {
+    font-size: clamp(8rem, min(23vw, 46svh), 30rem);
+}
+
+[data-failed].hero {
+    height: 100svh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero {
+        height: 100svh;
+    }
+}
+
+.step {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 4px var(--line);
+    transition: box-shadow 160ms;
+}
+
+.step-chosen {
+    box-shadow: inset 0 0 0 4px var(--tier-text);
+}
+
+.step-top {
+    display: grid;
+    place-items: center;
+    height: 9.5rem;
+    background: url('/images/block-stone_bricks.png') 0 0 / 3rem;
+    box-shadow: inset 0 0 0 100vmax rgb(20 9 14 / 0.42);
+    image-rendering: pixelated;
+    perspective: 700px;
+    overflow: hidden;
+}
+
+.step-top .cube {
+    transition: transform 500ms var(--ease-drop);
+}
+
+.step:hover .cube {
+    transform: rotateX(-26deg) rotateY(45deg);
+}
+
+.step-chosen .cube {
+    animation: cube-spin 6s linear infinite;
+}
+
+.step-chosen .step-top {
+    background-image: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--tier) 75%, transparent) 42% 58%, transparent 62%), url('/images/block-stone_bricks.png');
+    background-size: auto, 3rem;
+}
+
+@keyframes cube-spin {
+    from { transform: rotateX(-26deg) rotateY(-45deg); }
+    to { transform: rotateX(-26deg) rotateY(315deg); }
+}
+
+@media (min-width: 72rem) {
+    .steps {
+        margin-top: -16rem;
+    }
+
+    .step:nth-child(4n + 1) { margin-top: 15rem; }
+    .step:nth-child(4n + 2) { margin-top: 10rem; }
+    .step:nth-child(4n + 3) { margin-top: 5rem; }
+    .step:nth-child(4n + 4) { margin-top: 0; }
+}
+
+.portal {
+    clip-path: polygon(27% 0, 73% 0, 73% 9%, 82% 9%, 82% 18%, 91% 18%, 91% 27%, 100% 27%, 100% 73%, 91% 73%, 91% 82%, 82% 82%, 82% 91%, 73% 91%, 73% 100%, 27% 100%, 27% 91%, 18% 91%, 18% 82%, 9% 82%, 9% 73%, 0 73%, 0 27%, 9% 27%, 9% 18%, 18% 18%, 18% 9%, 27% 9%);
+}
+
+.portal-frame {
+    aspect-ratio: 1;
+    padding: 5.5%;
+    background: url('/images/block-lamp.png') 0 0 / 9.09%;
+    image-rendering: pixelated;
+}
+
+.portal-frame > .portal {
+    height: 100%;
+    overflow: hidden;
+}
+
+.portal-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: auto;
+    transform: scale(1.06);
+}
+
+.chat {
+    padding: 0.5rem 0.75rem 0.6rem;
+    background: rgb(0 0 0 / 0.78);
+    color: #fff;
+    font-family: var(--font-pixel);
+    font-size: 1.75rem;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+}
+
+.chat code {
+    font-family: inherit;
+}
+
+.gate-form [data-flux-heading] {
+    font-family: var(--font-pixel);
+    font-size: 3rem !important;
+    font-weight: 400 !important;
+    line-height: 0.9 !important;
+}
+
+.counter {
+    background: url('/images/block-nether_bricks.png') 0 0 / 3.5rem;
+    image-rendering: pixelated;
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .rise {
+            animation: rise linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 70%;
+        }
+
+        .portal-frame img {
+            animation: walk-in linear both;
+            animation-timeline: view();
+            animation-range: cover;
+        }
+    }
+}
+
+@keyframes rise {
+    from { translate: 0 5rem; }
+}
+
+@keyframes walk-in {
+    from { transform: scale(1.02); }
+    to { transform: scale(1.4); }
+}
