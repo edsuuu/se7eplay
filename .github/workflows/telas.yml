@@ -66,7 +66,7 @@ jobs:
 
       - name: Instalar o Playwright
         run: |
-          pip install playwright==1.60.0 axe-playwright-python==0.1.9 pyyaml
+          pip install playwright==1.66.1 axe-playwright-python==0.1.9 pyyaml
           playwright install --with-deps chromium
 
       - name: Fotografar as telas
