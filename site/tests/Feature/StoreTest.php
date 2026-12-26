@@ -71,3 +71,30 @@ test('checkout rejects an invalid nick or a missing vip', function (): void {
 
     expect(Order::query()->count())->toBe(0);
 });
+
+test('simulated payment is never on in production', function (string $environment, bool $isFakePayment): void {
+    $server = $_SERVER;
+
+    try {
+        $_SERVER['APP_ENV'] = $environment;
+        $_SERVER['STORE_FAKE_PAYMENT'] = 'true';
+        config(['store' => require config_path('store.php')]);
+    } finally {
+        $_SERVER = $server;
+    }
+
+    $store = Livewire::test(Index::class);
+    $isFakePayment ? $store->assertSee('Pagamento de teste') : $store->assertDontSee('Pagamento de teste');
+
+    $store->call('selectPackage', 'vip-bronze')
+        ->set('nick', 'Steve')
+        ->call('checkout')
+        ->assertHasNoErrors();
+
+    $isFakePayment ? $store->assertSee('confirmado!') : $store->assertDontSee('confirmado!');
+
+    expect(Order::query()->sole()->status)->toBe($isFakePayment ? 'paid' : 'pending');
+})->with([
+    'production' => ['production', false],
+    'local' => ['local', true],
+]);

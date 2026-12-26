@@ -12,3 +12,5 @@
 - **Imagens da página** saem do workflow `telas` disparado à mão (`gh workflow run telas.yml`), no artefato `pagina-midia`. Quem baixa olha e grava em `page/media`. A prévia de link, `previa.jpg`, é um recorte de 1200x630 do primeiro quadro, em JPG porque nem todo serviço aceita WebP. Nenhum print do jogo entra na página.
 - **Nome na página.** Se7ePlay no texto; 67Play só nas fotos da loja, até o dono escolher um dos dois. O pedido de exemplo usa o nick inventado `Lia_2014`.
 - **A página segue o claro e o escuro do sistema**, sem botão.
+- **Pagamento simulado só fora de produção.** A regra fica em `config/store.php`, então a loja e o aviso da tela leem o mesmo valor.
+- **Administrador em produção** usa `ADMIN_SEED_PASSWORD`; vazia, a senha é aleatória e não é mostrada, para não ficar em log. Conta que já existe não é alterada.
