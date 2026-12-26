@@ -4,6 +4,8 @@ Servidor FullPvP para o **Minecraft atual**: aceita clientes do **1.8 até a ver
 É a recriação do Se7ePlay de 2013–2014, com o PvP do 1.5.2: sem cooldown de ataque, sem escudo, sem sweep e sem totem.
 Tudo roda no servidor, sem mod no cliente.
 
+Página do projeto: https://edsuuu.github.io/se7eplay/
+
 ![Spawn](prints/spawn.jpg)
 
 ## O que tem
@@ -34,6 +36,7 @@ plugin/   código do plugin Se7ePlay (Java, compila sem Maven/Gradle)
 server/   servidor Paper (só os scripts e o server.properties vão pro git)
 site/     loja VIP em Laravel 13 + Livewire 4 (template edsuuu/template-laravel)
 prints/   prints do servidor x vídeos originais
+page/     página do projeto (GitHub Pages)
 ```
 
 ## Visual do site
