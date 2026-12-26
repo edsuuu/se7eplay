@@ -1,7 +1,7 @@
 <section id="servidor" class="px-5 py-24 sm:px-10 lg:py-36">
     <div class="mx-auto grid max-w-[88rem] gap-20 lg:gap-28">
         <article class="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-            <div class="portal portal-frame w-full max-w-3xl">
+            <div class="portal portal-frame w-full">
                 <div class="portal"><img src="/images/pvp.jpg" alt="Mina PvP, com o chão coberto de minérios e a passarela vermelha" loading="lazy"></div>
             </div>
             <div class="rise">
@@ -12,7 +12,7 @@
         </article>
 
         <article class="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-            <div class="portal portal-frame w-full max-w-3xl lg:order-2 lg:justify-self-end">
+            <div class="portal portal-frame w-full lg:order-2 lg:justify-self-end">
                 <div class="portal"><img src="/images/mina.jpg" alt="Saguão das minas, com o arco de água no fundo" loading="lazy"></div>
             </div>
             <div class="rise lg:justify-self-end">
@@ -23,7 +23,7 @@
         </article>
 
         <article class="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-            <div class="portal portal-frame w-full max-w-3xl">
+            <div class="portal portal-frame w-full">
                 <div class="portal"><img src="/images/loja.jpg" alt="Loja do servidor, com peças de diamante flutuando sobre as lajes" loading="lazy"></div>
             </div>
             <div class="rise">

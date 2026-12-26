@@ -172,7 +172,7 @@
     height: 100svh;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (scripting: none) {
     .hero {
         height: 100svh;
     }
@@ -235,13 +235,14 @@
 }
 
 .portal {
-    clip-path: polygon(27% 0, 73% 0, 73% 9%, 82% 9%, 82% 18%, 91% 18%, 91% 27%, 100% 27%, 100% 73%, 91% 73%, 91% 82%, 82% 82%, 82% 91%, 73% 91%, 73% 100%, 27% 100%, 27% 91%, 18% 91%, 18% 82%, 9% 82%, 9% 73%, 0 73%, 0 27%, 9% 27%, 9% 18%, 18% 18%, 18% 9%, 27% 9%);
+    clip-path: polygon(15% 0, 85% 0, 85% 8.33%, 90% 8.33%, 90% 16.67%, 95% 16.67%, 95% 25%, 100% 25%, 100% 75%, 95% 75%, 95% 83.33%, 90% 83.33%, 90% 91.67%, 85% 91.67%, 85% 100%, 15% 100%, 15% 91.67%, 10% 91.67%, 10% 83.33%, 5% 83.33%, 5% 75%, 0 75%, 0 25%, 5% 25%, 5% 16.67%, 10% 16.67%, 10% 8.33%, 15% 8.33%);
 }
 
 .portal-frame {
-    aspect-ratio: 1;
-    padding: 5.5%;
-    background: url('/images/block-lamp.png') 0 0 / 9.09%;
+    max-width: 42.5rem;
+    aspect-ratio: 5 / 3;
+    padding: 5%;
+    background: url('/images/block-lamp.png') 0 0 / 5%;
     image-rendering: pixelated;
 }
 
@@ -255,7 +256,6 @@
     height: 100%;
     object-fit: cover;
     image-rendering: auto;
-    transform: scale(1.06);
 }
 
 .chat {
@@ -323,10 +323,10 @@ input[data-flux-control]:not([data-invalid]) {
             animation-range: exit 50% exit 80%;
         }
 
-        .portal-frame img {
+        .portal-frame {
             animation: walk-in linear both;
             animation-timeline: view();
-            animation-range: cover;
+            animation-range: cover 0% cover 50%;
         }
     }
 }
@@ -340,6 +340,5 @@ input[data-flux-control]:not([data-invalid]) {
 }
 
 @keyframes walk-in {
-    from { transform: scale(1.02); }
-    to { transform: scale(1.4); }
+    from { transform: scale(0.8); }
 }
