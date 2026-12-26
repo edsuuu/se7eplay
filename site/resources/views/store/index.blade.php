@@ -1,3 +1,19 @@
-<x-layout :title="__('Loja VIP')">
-    <livewire:store.index />
+<x-layout title="Loja VIP" layout="store">
+    @push('scripts')
+        @vite('resources/js/store.js')
+    @endpush
+
+    <x-store.header />
+
+    <main>
+        <x-store.hero :ip="config('store.server_ip')" />
+        <livewire:store.index />
+        <x-store.places />
+        <x-store.weapons />
+        <x-store.join :ip="config('store.server_ip')" />
+    </main>
+
+    <footer class="px-5 py-10 text-sm text-muted sm:px-10">
+        <p>67Play. Servidor não oficial, sem vínculo com a Mojang ou a Microsoft.</p>
+    </footer>
 </x-layout>
