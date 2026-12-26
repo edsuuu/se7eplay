@@ -900,13 +900,13 @@ main:focus {
 .install-steps li {
     display: grid;
     grid-template-columns: clamp(3.5rem, 9vw, 8rem) 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     gap: 1rem;
     counter-increment: step;
 }
 
 .install-steps li::before {
-    grid-row: span 2;
+    grid-row: span 3;
     color: var(--gold);
     font: 400 clamp(6rem, 14vw, 12rem)/0.7 var(--pixel);
     text-shadow: 0.05em 0.05em 0 #4d100d;

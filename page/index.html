@@ -9,7 +9,9 @@
     <link rel="canonical" href="https://edsuuu.github.io/se7eplay/">
     <meta property="og:title" content="Se7ePlay">
     <meta property="og:description" content="Um plugin em Java e uma loja VIP em Laravel para um servidor FullPvP de Minecraft.">
-    <meta property="og:image" content="https://edsuuu.github.io/se7eplay/media/spawn-dia-paisagem.webp">
+    <meta property="og:image" content="https://edsuuu.github.io/se7eplay/media/previa.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <link rel="icon" href="favicon.png">
     <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
@@ -104,7 +106,7 @@
                                     <img src="media/loja-vip-dia.webp" width="2880" height="3388" loading="lazy" alt="Seção VIP da loja 67Play: quatro pacotes em degraus, Bronze, Prata, Ouro e Diamante, com o Ouro escolhido, e embaixo o painel com a prévia do chat, o nick e o total de R$ 35,00. Abre a foto inteira.">
                                 </picture>
                             </a>
-                            <figcaption>VIP Ouro escolhido, com a prévia de como o nick aparece no chat.</figcaption>
+                            <figcaption>VIP Ouro escolhido, com a prévia de como o nick aparece no chat. Abra a foto para ver inteira.</figcaption>
                         </figure>
                         <figure class="photo">
                             <picture>
@@ -115,8 +117,10 @@
                         </figure>
                         <figure class="photo photo-empty">
                             <picture>
-                                <source media="(max-width: 47.99rem)" srcset="media/loja-fora-do-ar-375.webp" width="750" height="1092">
-                                <img src="media/loja-fora-do-ar-1440.webp" width="2880" height="1164" loading="lazy" alt="Seção VIP com o texto: a loja está fora do ar agora, volte daqui a pouco.">
+                                <source media="(max-width: 47.99rem) and (prefers-color-scheme: dark)" srcset="media/loja-fora-do-ar-noite-375.webp" width="750" height="1092">
+                                <source media="(max-width: 47.99rem)" srcset="media/loja-fora-do-ar-dia-375.webp" width="750" height="1092">
+                                <source media="(prefers-color-scheme: dark)" srcset="media/loja-fora-do-ar-noite-1440.webp">
+                                <img src="media/loja-fora-do-ar-dia-1440.webp" width="2880" height="1164" loading="lazy" alt="Seção VIP com o texto: a loja está fora do ar agora, volte daqui a pouco.">
                             </picture>
                             <figcaption>Sem pacotes no banco, a loja avisa que está fora do ar.</figcaption>
                         </figure>
@@ -185,7 +189,7 @@
                         <dd>Afiação X. Cada hit tem 30% de chance de deixar o inimigo lento e fraco por 3 segundos.</dd>
                     </div>
                 </dl>
-                <p class="note">Terremoto, flechas e o raio do botão direito só funcionam onde há PvP ou na plot do jogador. Os números ficam no <code>config.yml</code>.</p>
+                <p class="note">Terremoto, flechas e o raio do botão direito só funcionam onde há PvP ou nas plots. Os números ficam no <code>config.yml</code>.</p>
             </div>
         </section>
 
@@ -241,7 +245,7 @@ const WALL = 48;</code></pre>
                     <div>
                         <h3>Conferido</h3>
                         <p class="lead">No GitHub Actions, um Chromium abre a loja em 375, 768 e 1440 px, no claro e no escuro, e reprova estouro lateral, erro de script, falha grave de acessibilidade e campo sem anel de foco.</p>
-                        <p class="lead">Dentro do jogo, com bots e com o cliente de verdade: os 25 portais levam ao lugar certo, a proteção segura o mapa, a Mina VIP só abre para quem tem o VIP, e a compra no site entrega o cargo.</p>
+                        <p class="lead">Dentro do jogo, em outubro de 2026, com bots e com o cliente de verdade: os portais que existiam levaram ao lugar certo, a proteção segurou o mapa, a Mina VIP só abriu do VIP Prata para cima, e a compra no site entregou o cargo.</p>
                         <p><a href="https://github.com/edsuuu/se7eplay/blob/feat/servidor-se7eplay/CONTEXTO.md">Histórico e pendências no CONTEXTO.md</a></p>
                     </div>
                     <div>
@@ -249,6 +253,8 @@ const WALL = 48;</code></pre>
                         <ul class="limits">
                             <li>O pagamento é simulado.</li>
                             <li>O plugin não tem teste automático: o que está nesta seção sobre o jogo foi conferido à mão e com bots.</li>
+                            <li>O mapa cresceu depois desse teste. Os portais novos não têm teste registrado.</li>
+                            <li>O servidor já rodou no Windows, mas não há teste registrado dos arquivos <code>.bat</code>.</li>
                             <li>Os testes da loja existem no repositório, mas não rodam no GitHub Actions.</li>
                             <li>O spawn da loja repete as medidas do plugin à mão.</li>
                             <li>O repositório não aponta para um servidor público: para jogar, é preciso subir o seu.</li>
@@ -273,10 +279,12 @@ const WALL = 48;</code></pre>
                     </li>
                     <li>
                         <p>Ligue o servidor com <code>server/start.bat</code>. Quando aparecer <code>Done</code>, digite no console:</p>
-                        <pre class="chat"><code>se7e build</code></pre>
+                        <pre class="chat"><code>list
+se7e build</code></pre>
+                        <p>O <code>list</code> vai antes porque o primeiro comando às vezes falha. Depois, confira usuário e senha do MySQL em <code>server/plugins/Se7ePlay/config.yml</code>, criado nessa primeira vez. Se mudar algo, digite <code>stop</code> e ligue de novo.</p>
                     </li>
                     <li>
-                        <p>Loja: rode dentro de <code>site/</code>. Ela abre em <code>http://localhost:8000</code>.</p>
+                        <p>Loja: dentro de <code>site/</code>, rode <code>composer setup</code>. Ele cria o <code>site/.env</code>: confira ali usuário e senha do MySQL antes de seguir. A loja abre em <code>http://localhost:8000</code>.</p>
                         <pre class="chat"><code>composer setup
 php artisan migrate
 start.bat</code></pre>
