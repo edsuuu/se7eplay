@@ -1,5 +1,5 @@
 @echo off
-rem Prepara o servidor Se7ePlay no Windows: baixa o Paper e os plugins e compila o plugin Se7ePlay.
+rem Prepara o servidor 67Play no Windows: baixa o Paper e os plugins e compila o plugin.
 rem Precisa de Java 25 ou mais novo instalado (java -version).
 setlocal
 cd /d "%~dp0server"
@@ -29,7 +29,8 @@ cd /d "%~dp0plugin"
 call "%~dp0plugin\build.bat" || goto erro
 
 echo.
-echo Pronto! Ligue com server\start.bat
+echo Pronto! Falta gerar o pacote de texturas (veja "Pacote de texturas" no README.md).
+echo Depois, ligue com ligar-servidor.bat
 echo Na primeira vez, quando aparecer "Done", digite no console:  se7e build   (constroi o mapa)
 echo e depois:  op SEU_NICK
 exit /b 0
