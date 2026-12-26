@@ -1,0 +1,39 @@
+name: pagina
+
+# Abre a página do projeto em Chromium, Firefox e WebKit. As fotos saem no artefato "pagina-telas".
+on:
+  pull_request:
+    paths: ['page/**', 'tools/page_*.py', 'tools/make_blocks.py', 'plugin/src/se7e/Builder.java', '.github/workflows/pagina.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pagina-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  pagina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Instalar o Playwright
+        run: |
+          pip install playwright==1.66.1 axe-playwright-python==0.1.9 pillow==11.3.0
+          playwright install --with-deps chromium firefox webkit
+
+      - name: Conferir se os letreiros batem com o Builder.java
+        run: python3 tools/page_signs.py --check
+
+      - name: Conferir e fotografar a página
+        run: python3 tools/page_check.py pagina-telas
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pagina-telas
+          path: pagina-telas
+          retention-days: 14
